@@ -13,7 +13,6 @@ import Live from './Live';
 import Media from './Media';
 import Users from './Users';
 
-// Reuses the site's existing login endpoint. Only staff roles may continue.
 function AdminLogin() {
   const { login, logout, user } = useAuth();
   const [email, setEmail] = useState('');
@@ -52,7 +51,7 @@ function AdminLogin() {
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { to: '/admin/articles', label: 'Articles', icon: Newspaper },
-  { to: '/admin/categories', label: 'Categories', icon: FolderTree, superOnly: true },
+  { to: '/admin/categories', label: 'Categories & Cities', icon: FolderTree },
   { to: '/admin/live', label: 'Live and breaking', icon: Radio, superOnly: true },
   { to: '/admin/media', label: 'Media', icon: ImageIcon },
   { to: '/admin/users', label: 'Users and roles', icon: UsersIcon, superOnly: true }
@@ -76,7 +75,7 @@ export default function AdminApp() {
   else if (sub === '/articles') page = <Articles />;
   else if (sub === '/articles/new') page = <ArticleForm key="new" />;
   else if (edit) page = <ArticleForm key={edit.id} id={edit.id} />;
-  else if (sub === '/categories' && isSuper(user)) page = <Categories />;
+  else if (sub === '/categories') page = <Categories />;
   else if (sub === '/live' && isSuper(user)) page = <Live />;
   else if (sub === '/media') page = <Media />;
   else if (sub === '/users' && isSuper(user)) page = <Users />;

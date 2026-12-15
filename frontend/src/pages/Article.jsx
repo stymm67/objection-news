@@ -8,7 +8,23 @@ import { RowCard, RankRow } from '../components/ArticleCards';
 import VideoPlayer from '../components/VideoPlayer';
 import { fmtDate, errMsg } from '../lib/format';
 
-const SIZES = { normal: 'text-[1.075rem] sm:text-[1.2rem]', large: 'text-[1.2rem] sm:text-[1.35rem]', xlarge: 'text-[1.35rem] sm:text-[1.5rem]' };
+const SIZES = {
+  normal: {
+    summary: 'text-base sm:text-lg',
+    body: 'text-[1.0625rem] sm:text-[1.15rem] leading-[1.8]',
+    takeaways: 'text-[0.95rem]',
+  },
+  large: {
+    summary: 'text-lg sm:text-xl',
+    body: 'text-[1.25rem] sm:text-[1.375rem] leading-[1.85]',
+    takeaways: 'text-[1.05rem]',
+  },
+  xlarge: {
+    summary: 'text-xl sm:text-2xl',
+    body: 'text-[1.45rem] sm:text-[1.625rem] leading-[1.9]',
+    takeaways: 'text-[1.15rem]',
+  },
+};
 
 export default function Article({ slug }) {
   const { getText, catLabel, showToast, categories } = useSite();
@@ -68,8 +84,8 @@ export default function Article({ slug }) {
           <span className="text-stone-500 hidden sm:inline">Text size</span>
           <div className="inline-flex bg-stone-100 p-0.5 rounded-sm border border-stone-200">
             {[['normal', 'A', 'text-sm'], ['large', 'A', 'text-base'], ['xlarge', 'A', 'text-lg']].map(([id, l, c]) => (
-              <button key={id} onClick={() => setSize(id)} aria-pressed={size === id} aria-label={`Text size ${id}`}
-                className={`px-2.5 py-0.5 rounded-sm font-bold ${c} ${size === id ? 'bg-white text-brand shadow-sm' : 'text-stone-600'}`}>{l}</button>
+              <button key={id} type="button" onClick={() => setSize(id)} aria-pressed={size === id} aria-label={`Text size ${id}`}
+                className={`px-2.5 py-0.5 rounded-sm font-bold transition ${c} ${size === id ? 'bg-white text-brand shadow-sm' : 'text-stone-600 hover:text-ink'}`}>{l}</button>
             ))}
           </div>
         </div>
@@ -88,13 +104,12 @@ export default function Article({ slug }) {
             </nav>
 
             <h1 className="font-serif font-semibold text-[1.9rem] sm:text-4xl lg:text-[2.6rem] leading-[1.15] text-ink mt-3">{title}</h1>
-            <p className="text-lg text-stone-700 font-medium leading-relaxed mt-3 border-l-4 border-brand pl-4">{getText(a.summaryEnglish, a.summaryHindi)}</p>
+            <p className={`${SIZES[size].summary} text-stone-700 font-medium leading-relaxed mt-3 border-l-4 border-brand pl-4 transition-all`}>{getText(a.summaryEnglish, a.summaryHindi)}</p>
 
             <div className="flex flex-wrap items-center justify-between gap-3 border-y border-stone-300 py-2.5 mt-5">
               <p className="text-[13px] text-stone-600">
-                <span className="font-bold text-ink">By {a.authorName || 'Editorial Bureau'}</span>
-                {a.subRegion && <span> | {a.subRegion}</span>}
-                <span> | Updated: {fmtDate(a.updatedAt || a.publishedAt, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })} IST</span>
+                {a.subRegion && <><span className="font-bold text-ink uppercase">{a.subRegion}</span><span> | </span></>}
+                <span>Updated: {fmtDate(a.updatedAt || a.publishedAt, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })} IST</span>
                 {a.readTime && <span> | {a.readTime}</span>}
               </p>
               <div className="flex items-center gap-2">
@@ -115,13 +130,13 @@ export default function Article({ slug }) {
             {a.primerPoints?.length > 0 && (
               <aside className="bg-stone-50 border-t-4 border-brand p-5 mt-7">
                 <div className="flex items-center gap-1.5 text-sm font-black uppercase tracking-wide text-brand"><Sparkles className="w-4 h-4" />Key takeaways</div>
-                <ul className="mt-2.5 space-y-2 list-disc pl-5 text-[0.95rem] text-stone-800 leading-relaxed font-medium">
+                <ul className={`mt-2.5 space-y-2 list-disc pl-5 ${SIZES[size].takeaways} text-stone-800 leading-relaxed font-medium`}>
                   {a.primerPoints.map((p, i) => <li key={i}>{p}</li>)}
                 </ul>
               </aside>
             )}
 
-            <div className={`article-body mt-7 text-stone-900 ${SIZES[size]}`}>{getText(a.contentEnglish, a.contentHindi)}</div>
+            <div className={`mt-7 text-stone-900 whitespace-pre-line transition-all ${SIZES[size].body}`}>{getText(a.contentEnglish, a.contentHindi)}</div>
           </div>
         </article>
 

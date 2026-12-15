@@ -177,7 +177,6 @@ export default function Header() {
           </Link>
 
           <div className="flex items-center justify-end gap-1 sm:gap-2">
-            {/* Visible on BOTH Mobile & Desktop when SuperAdmin or Admin is signed in */}
             {isStaff(user) && (
               <Link
                 to="/admin/articles"
@@ -195,7 +194,7 @@ export default function Header() {
         </Container>
       </div>
 
-      {/* Horizontal scrollable category bar on Mobile/Tablet so mobile users can tap sections directly */}
+      {/* Horizontal scrollable category bar on Mobile/Tablet */}
       <nav aria-label="Mobile Sections" className="lg:hidden overflow-x-auto border-y border-stone-200 bg-white scrollbar-none">
         <div className="flex items-center px-2">
           {navLink('/', path === '/', language === 'hi' ? 'मुख्य पृष्ठ' : 'Home')}
@@ -210,7 +209,39 @@ export default function Header() {
         <Container>
           <div className="flex items-center">
             {navLink('/', path === '/', language === 'hi' ? 'मुख्य पृष्ठ' : 'Home')}
-            {inline.map((c) => navLink(`/category/${c.slug}`, activeSlug === c.slug, language === 'hi' && c.nameHindi ? c.nameHindi : c.name))}
+            {inline.map((c) => {
+              const label = language === 'hi' && c.nameHindi ? c.nameHindi : c.name;
+              const active = activeSlug === c.slug;
+              const hasCities = Array.isArray(c.cities) && c.cities.length > 0;
+              if (!hasCities) return navLink(`/category/${c.slug}`, active, label);
+              return (
+                <div key={c._id} className="relative group">
+                  <Link
+                    to={`/category/${c.slug}`}
+                    aria-current={active ? 'page' : undefined}
+                    className={`relative px-3 xl:px-3.5 py-3 text-[0.95rem] font-medium whitespace-nowrap transition-colors inline-flex items-center gap-1 ${active ? 'text-brand' : 'text-stone-700 hover:text-brand'}`}
+                  >
+                    {label}
+                    <ChevronDown className="w-3.5 h-3.5 text-stone-400 group-hover:text-brand transition-transform group-hover:rotate-180" />
+                    {active && <span className="absolute left-0 right-0 -bottom-px h-[3px] bg-brand" />}
+                  </Link>
+                  <div className="hidden group-hover:block absolute left-0 top-full bg-white border border-stone-200 shadow-xl rounded-sm min-w-[12rem] py-1 z-50 fade-in">
+                    <Link to={`/category/${c.slug}`} className="block px-4 py-2 text-xs font-bold uppercase tracking-wider text-brand hover:bg-stone-50 border-b border-stone-100">
+                      All {label}
+                    </Link>
+                    {c.cities.map((city) => (
+                      <Link
+                        key={city}
+                        to={`/category/${c.slug}?city=${encodeURIComponent(city)}`}
+                        className="block px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 hover:text-brand"
+                      >
+                        {city}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
             {more.length > 0 && (
               <div className="relative" ref={moreRef}>
                 <button onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} className="px-3 py-3 text-[0.95rem] font-medium text-stone-700 hover:text-brand flex items-center gap-1">
@@ -243,9 +274,24 @@ export default function Header() {
             <div className="flex-1 overflow-y-auto py-2">
               <Link to="/" className="block px-5 py-3 text-base font-bold border-b border-stone-100">{language === 'hi' ? 'मुख्य पृष्ठ' : 'Home'}</Link>
               {navCats.map((c) => (
-                <Link key={c._id} to={`/category/${c.slug}`} className={`block px-5 py-3 text-base font-semibold border-b border-stone-100 ${activeSlug === c.slug ? 'text-brand' : 'text-stone-800'}`}>
-                  {language === 'hi' && c.nameHindi ? c.nameHindi : c.name}
-                </Link>
+                <div key={c._id} className="border-b border-stone-100">
+                  <Link to={`/category/${c.slug}`} className={`block px-5 py-3 text-base font-semibold ${activeSlug === c.slug ? 'text-brand' : 'text-stone-800'}`}>
+                    {language === 'hi' && c.nameHindi ? c.nameHindi : c.name}
+                  </Link>
+                  {Array.isArray(c.cities) && c.cities.length > 0 && (
+                    <div className="bg-stone-50/70 px-5 pb-2.5 flex flex-wrap gap-1.5">
+                      {c.cities.map((city) => (
+                        <Link
+                          key={city}
+                          to={`/category/${c.slug}?city=${encodeURIComponent(city)}`}
+                          className="text-xs font-semibold text-stone-600 hover:text-brand bg-white border border-stone-200 px-2.5 py-1 rounded-sm"
+                        >
+                          {city}
+                        </Link>
+                      ))}
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
             <div className="border-t border-stone-200 p-5 space-y-4 bg-stone-50">

@@ -2,6 +2,20 @@ import slugify from 'slugify';
 import { supabase } from '../config/supabase.js';
 import { asyncHandler, httpError, hasOwn, logActivity } from '../utils/helpers.js';
 
+const cleanCities = (arr) => {
+  if (!Array.isArray(arr)) return [];
+  const seen = new Set();
+  return arr
+    .map((c) => String(c || '').trim())
+    .filter((c) => {
+      if (!c) return false;
+      const key = c.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+};
+
 const format = (c, count) => ({
   _id: c.id,
   id: c.id,
@@ -10,6 +24,7 @@ const format = (c, count) => ({
   slug: c.slug,
   position: c.position,
   showInNav: c.show_in_nav !== false,
+  cities: Array.isArray(c.cities) ? c.cities : [],
   ...(count !== undefined ? { articleCount: count } : {})
 });
 
@@ -24,14 +39,12 @@ const countByCategory = async (publishedOnly) => {
   return map;
 };
 
-// Public: category list used to build the site navigation.
 export const getCategories = asyncHandler(async (req, res) => {
   const { data, error } = await supabase.from('categories').select('*').order('position', { ascending: true });
   if (error) throw error;
   res.json({ success: true, data: (data || []).map((c) => format(c)) });
 });
 
-// Staff: same list with article counts (all statuses).
 export const getCategoriesAdmin = asyncHandler(async (req, res) => {
   const { data, error } = await supabase.from('categories').select('*').order('position', { ascending: true });
   if (error) throw error;
@@ -55,7 +68,8 @@ export const createCategory = asyncHandler(async (req, res) => {
     name_hindi: String(req.body.nameHindi || '').trim(),
     slug: makeSlug(name),
     position,
-    show_in_nav: hasOwn(req.body, 'showInNav') ? !!req.body.showInNav : true
+    show_in_nav: hasOwn(req.body, 'showInNav') ? !!req.body.showInNav : true,
+    cities: hasOwn(req.body, 'cities') ? cleanCities(req.body.cities) : []
   }]).select().single();
   if (error) throw error;
 
@@ -63,7 +77,6 @@ export const createCategory = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: format(data, 0) });
 });
 
-// Renaming also moves every article that used the old name, so nothing is orphaned.
 export const updateCategory = asyncHandler(async (req, res) => {
   const { data: existing } = await supabase.from('categories').select('*').eq('id', req.params.id).maybeSingle();
   if (!existing) throw httpError(404, 'Category not found');
@@ -82,6 +95,7 @@ export const updateCategory = asyncHandler(async (req, res) => {
   }
   if (hasOwn(req.body, 'nameHindi')) payload.name_hindi = String(req.body.nameHindi).trim();
   if (hasOwn(req.body, 'showInNav')) payload.show_in_nav = !!req.body.showInNav;
+  if (hasOwn(req.body, 'cities')) payload.cities = cleanCities(req.body.cities);
   if (hasOwn(req.body, 'position') && Number.isFinite(Number(req.body.position))) payload.position = Number(req.body.position);
 
   const { data, error } = await supabase.from('categories').update(payload).eq('id', existing.id).select().single();
@@ -95,7 +109,6 @@ export const updateCategory = asyncHandler(async (req, res) => {
   res.json({ success: true, data: format(data) });
 });
 
-// Deleting a category that still has stories requires choosing where those stories go.
 export const deleteCategory = asyncHandler(async (req, res) => {
   const { data: existing } = await supabase.from('categories').select('*').eq('id', req.params.id).maybeSingle();
   if (!existing) throw httpError(404, 'Category not found');

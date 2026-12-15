@@ -24,7 +24,7 @@ import { rateLimit } from '../utils/helpers.js';
 import { supabase } from '../config/supabase.js';
 
 const router = express.Router();
-// Roles: SuperAdmin = everything · Admin = news & live push · User = view only
+// Roles: SuperAdmin = everything · Admin = news, categories/cities & live push · User = view only
 const staff = [protect, authorizeRoles('SuperAdmin', 'Admin')];
 const superOnly = [protect, authorizeRoles('SuperAdmin')];
 const articleFiles = upload.fields([{ name: 'imageFile', maxCount: 1 }, { name: 'videoFile', maxCount: 1 }]);
@@ -89,12 +89,13 @@ router.get('/admin/media', ...staff, listMedia);
 router.post('/admin/media', ...staff, upload.single('imageFile'), uploadMedia);
 router.delete('/admin/media/:name', ...staff, deleteMedia);
 
-// ---- SuperAdmin only: categories, users, activity logs ----
+// ---- SuperAdmin + Admin: categories & state cities ----
 router.get('/admin/categories', ...staff, getCategoriesAdmin);
-router.post('/admin/categories', ...superOnly, createCategory);
-router.put('/admin/categories/:id', ...superOnly, updateCategory);
-router.delete('/admin/categories/:id', ...superOnly, deleteCategory);
+router.post('/admin/categories', ...staff, createCategory);
+router.put('/admin/categories/:id', ...staff, updateCategory);
+router.delete('/admin/categories/:id', ...staff, deleteCategory);
 
+// ---- SuperAdmin only: users & activity logs ----
 router.get('/admin/activity', ...superOnly, getActivity);
 
 router.get('/admin/users', ...superOnly, listUsers);

@@ -23,18 +23,32 @@ const NotFound = () => (
   </Container>
 );
 
-function CategoryPage({ slug }) {
+function CategoryPage({ slug, search }) {
   const { categories, catLabel } = useSite();
+  const city = useQuery(search).get('city') || '';
   const cat = categories.find((c) => c.slug === slug);
   if (!cat) return categories.length ? <NotFound /> : null;
-  return <Listing title={catLabel(cat.name)} params={{ category: cat.name }} empty={{ title: `No stories in ${cat.name} yet`, text: 'Check back soon.' }} />;
+
+  const title = city ? `${city} — ${catLabel(cat.name)}` : catLabel(cat.name);
+  const params = city ? { category: cat.name, subRegion: city } : { category: cat.name };
+
+  return (
+    <Listing
+      title={title}
+      params={params}
+      empty={{
+        title: `No stories in ${city || cat.name} yet`,
+        text: 'Check back soon.',
+      }}
+    />
+  );
 }
 
 function PublicSite({ path, search }) {
   let page;
   let m;
   if (path === '/') page = <Home />;
-  else if ((m = matchPath('/category/:slug', path))) page = <CategoryPage slug={m.slug} />;
+  else if ((m = matchPath('/category/:slug', path))) page = <CategoryPage slug={m.slug} search={search} />;
   else if ((m = matchPath('/article/:slug', path))) page = <Article slug={m.slug} />;
   else if (path === '/search') {
     const q = useQuery(search).get('q') || '';

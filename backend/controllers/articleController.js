@@ -8,7 +8,6 @@ import { uploadImage, uploadVideo } from '../utils/storage.js';
 const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80';
 const STATUSES = ['Published', 'Draft', 'Pending'];
 
-// Map Supabase snake_case columns to the camelCase shape the frontend uses.
 export const formatArticle = (a) => ({
   _id: a.id,
   id: a.id,
@@ -56,7 +55,6 @@ const parsePrimer = (v) => {
   return [];
 };
 
-// Builds a DB payload from a request body, touching only the fields that were sent.
 const buildPayload = (body) => {
   const map = {
     titleEnglish: 'title_english', titleHindi: 'title_hindi',
@@ -84,14 +82,14 @@ const buildPayload = (body) => {
 // ---------- Public ----------
 
 export const getArticles = asyncHandler(async (req, res) => {
-  const { category, state, search, breaking, featured, limit = 20, page = 1 } = req.query;
+  const { category, state, subRegion, search, breaking, featured, limit = 20, page = 1 } = req.query;
   const lim = Math.min(Math.max(Number(limit) || 20, 1), 100);
   const pg = Math.max(Number(page) || 1, 1);
 
-  // Public endpoint: only published stories, regardless of query string.
   let query = supabase.from('articles').select('*', { count: 'exact' }).eq('status', 'Published');
   if (category && category !== 'all') query = query.eq('category', category);
   if (state && state !== 'all') query = query.eq('state', state);
+  if (subRegion && subRegion !== 'all') query = query.ilike('sub_region', String(subRegion).trim());
   if (breaking === 'true') query = query.eq('is_breaking', true);
   if (featured === 'true') query = query.eq('is_featured', true);
   const q = cleanSearch(search);
@@ -123,7 +121,6 @@ export const getArticleById = asyncHandler(async (req, res) => {
     return res.status(404).json({ success: false, message: 'Article not found' });
   }
 
-  // Staff opening the editor (?preview=1) must not inflate the public view counter.
   const skipCount = isStaff && req.query.preview === '1';
   if (article.status === 'Published' && !skipCount) {
     const { error: rpcError } = await supabase.rpc('increment_article_views', { article_id: article.id });

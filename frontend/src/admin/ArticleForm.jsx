@@ -59,6 +59,11 @@ export default function ArticleForm({ id }) {
     return form.category && !names.includes(form.category) ? [form.category, ...names] : names;
   }, [categories, form.category]);
 
+  const availableCities = useMemo(() => {
+    const matched = categories.find((c) => c.name === form.category) || categories.find((c) => c.name === form.state);
+    return Array.isArray(matched?.cities) ? matched.cities : [];
+  }, [categories, form.category, form.state]);
+
   const pickFile = (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
@@ -156,10 +161,23 @@ export default function ArticleForm({ id }) {
               <div className="grid grid-cols-2 gap-3">
                 <div><Label htmlFor="stt">State</Label>
                   <select id="stt" className={inputCls} value={form.state} onChange={set('state')}>
-                    {['Jharkhand', 'Bihar', 'National', 'International', 'Other'].map((s) => <option key={s}>{s}</option>)}
+                    {['Jharkhand', 'Bihar', 'Odisha', 'National', 'International', 'Other'].map((s) => <option key={s}>{s}</option>)}
                   </select>
                 </div>
-                <div><Label htmlFor="sr">City</Label><input id="sr" className={inputCls} value={form.subRegion} onChange={set('subRegion')} placeholder="Ranchi" /></div>
+                <div>
+                  <Label htmlFor="sr">City</Label>
+                  <input
+                    id="sr"
+                    list="state-cities-list"
+                    className={inputCls}
+                    value={form.subRegion}
+                    onChange={set('subRegion')}
+                    placeholder="Select or type city"
+                  />
+                  <datalist id="state-cities-list">
+                    {availableCities.map((city) => <option key={city} value={city} />)}
+                  </datalist>
+                </div>
               </div>
               {editor && (
                 <div className="space-y-3 pt-1">

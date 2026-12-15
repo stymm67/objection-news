@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pencil, Trash2, Check, X, Plus } from 'lucide-react';
+import { Pencil, Trash2, Check, X, Plus, MapPin } from 'lucide-react';
 import api from '../api/client';
 import { Card, PageHeader, Btn, Modal, Label, inputCls, Notice, Switch } from './ui';
 import { Spinner } from '../components/ui';
@@ -20,10 +20,24 @@ export default function Categories() {
   const [target, setTarget] = useState('');
   const [deleting, setDeleting] = useState(false);
 
+  // City management state
+  const [selectedStateId, setSelectedStateId] = useState('');
+  const [cityInput, setCityInput] = useState('');
+  const [savingCity, setSavingCity] = useState(false);
+
   const load = useCallback(async () => {
-    try { const { data } = await api.get('/admin/categories'); setRows(data.data); setError(''); }
-    catch (e) { setError(errMsg(e)); } finally { setLoading(false); }
+    try {
+      const { data } = await api.get('/admin/categories');
+      setRows(data.data);
+      setError('');
+      setSelectedStateId((prev) => prev || data.data.find((c) => ['Jharkhand', 'Bihar', 'Odisha'].includes(c.name))?._id || data.data[0]?._id || '');
+    } catch (e) {
+      setError(errMsg(e));
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
   useEffect(() => { load(); }, [load]);
   const refresh = async () => { await load(); reloadCategories(); };
 
@@ -53,26 +67,101 @@ export default function Categories() {
   };
   const openDelete = (c) => { setDel(c); setTarget(rows.find((r) => r._id !== c._id)?.name || ''); };
 
+  const activeState = rows.find((r) => r._id === selectedStateId);
+
+  const addCity = async (e) => {
+    e.preventDefault();
+    const city = cityInput.trim();
+    if (!city || !activeState) return;
+    setSavingCity(true);
+    try {
+      const nextCities = [...(activeState.cities || []), city];
+      await api.put(`/admin/categories/${activeState._id}`, { cities: nextCities });
+      setCityInput('');
+      showToast(`Added ${city} under ${activeState.name}`);
+      await refresh();
+    } catch (err) {
+      showToast(errMsg(err), 'error');
+    } finally {
+      setSavingCity(false);
+    }
+  };
+
+  const removeCity = async (cityToRemove) => {
+    if (!activeState) return;
+    setSavingCity(true);
+    try {
+      const nextCities = (activeState.cities || []).filter((c) => c !== cityToRemove);
+      await api.put(`/admin/categories/${activeState._id}`, { cities: nextCities });
+      showToast(`Removed ${cityToRemove}`);
+      await refresh();
+    } catch (err) {
+      showToast(errMsg(err), 'error');
+    } finally {
+      setSavingCity(false);
+    }
+  };
+
   if (loading) return <Spinner label="Loading categories…" />;
 
   return (
     <>
-      <PageHeader title="Categories" subtitle="These sections power the site navigation and the front-page desks." />
+      <PageHeader title="Categories & State Cities" subtitle="Manage sections in the navigation bar and add cities inside state categories." />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
 
-      <Card title="Add a category" className="mb-6">
-        <form onSubmit={create} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
-          <div><Label htmlFor="cn">Name</Label><input id="cn" required maxLength={60} className={inputCls} value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} placeholder="Health" /></div>
-          <div><Label htmlFor="ch" hint="optional">Hindi name</Label><input id="ch" className={inputCls} value={add.nameHindi} onChange={(e) => setAdd({ ...add, nameHindi: e.target.value })} placeholder="स्वास्थ्य" /></div>
-          <Btn busy={adding}><Plus className="w-4 h-4" />Add category</Btn>
-        </form>
-      </Card>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+        <Card title="Add a category / state">
+          <form onSubmit={create} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+            <div><Label htmlFor="cn">Name</Label><input id="cn" required maxLength={60} className={inputCls} value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} placeholder="West Bengal" /></div>
+            <div><Label htmlFor="ch" hint="optional">Hindi name</Label><input id="ch" className={inputCls} value={add.nameHindi} onChange={(e) => setAdd({ ...add, nameHindi: e.target.value })} placeholder="पश्चिम बंगाल" /></div>
+            <Btn busy={adding}><Plus className="w-4 h-4" />Add</Btn>
+          </form>
+        </Card>
+
+        <Card title="Add cities inside a state">
+          <form onSubmit={addCity} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
+            <div>
+              <Label htmlFor="st-select">Select State / Category</Label>
+              <select id="st-select" className={inputCls} value={selectedStateId} onChange={(e) => setSelectedStateId(e.target.value)}>
+                {rows.map((r) => <option key={r._id} value={r._id}>{r.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="city-in">City name</Label>
+              <input id="city-in" required maxLength={60} className={inputCls} value={cityInput} onChange={(e) => setCityInput(e.target.value)} placeholder="Ranchi, Hazaribagh…" />
+            </div>
+            <Btn busy={savingCity}><Plus className="w-4 h-4" />Add city</Btn>
+          </form>
+          {activeState && (
+            <div className="mt-4 pt-3 border-t border-stone-100">
+              <div className="text-xs font-bold uppercase tracking-wide text-stone-500 mb-2">
+                Cities in {activeState.name} ({(activeState.cities || []).length})
+              </div>
+              {(activeState.cities || []).length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {activeState.cities.map((city) => (
+                    <span key={city} className="inline-flex items-center gap-1.5 bg-stone-100 border border-stone-200 text-stone-800 text-xs font-semibold px-2.5 py-1 rounded-sm">
+                      <MapPin className="w-3 h-3 text-brand" />
+                      {city}
+                      <button type="button" onClick={() => removeCity(city)} aria-label={`Remove ${city}`} className="text-stone-400 hover:text-rose-600 ml-0.5">
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-stone-400">No cities added under {activeState.name} yet.</p>
+              )}
+            </div>
+          )}
+        </Card>
+      </div>
 
       <Card pad={false}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-stone-50 text-stone-500 text-xs font-bold border-b border-stone-200">
-              <tr><th className="py-2.5 px-4">Name</th><th className="py-2.5 px-4 hidden md:table-cell">Hindi name</th><th className="py-2.5 px-4 hidden lg:table-cell">Link</th><th className="py-2.5 px-4">Articles</th><th className="py-2.5 px-4">In menu</th><th className="py-2.5 px-4 text-right">Actions</th></tr>
+              <tr><th className="py-2.5 px-4">Name</th><th className="py-2.5 px-4 hidden md:table-cell">Hindi name</th><th className="py-2.5 px-4 hidden lg:table-cell">Cities</th><th className="py-2.5 px-4">Articles</th><th className="py-2.5 px-4">In menu</th><th className="py-2.5 px-4 text-right">Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
               {rows.map((c) => {
@@ -85,7 +174,9 @@ export default function Categories() {
                     <td className="py-3 px-4 hidden md:table-cell">
                       {editing ? <input aria-label="Hindi name" className={inputCls} value={edit.nameHindi} onChange={(e) => setEdit({ ...edit, nameHindi: e.target.value })} /> : (c.nameHindi || <span className="text-stone-300">—</span>)}
                     </td>
-                    <td className="py-3 px-4 hidden lg:table-cell text-stone-500">/category/{c.slug}</td>
+                    <td className="py-3 px-4 hidden lg:table-cell text-xs text-stone-600">
+                      {(c.cities || []).length > 0 ? c.cities.join(', ') : <span className="text-stone-300">—</span>}
+                    </td>
                     <td className="py-3 px-4 tabular-nums">{c.articleCount}</td>
                     <td className="py-3 px-4"><Switch label={`Show ${c.name} in menu`} checked={c.showInNav} onChange={(v) => toggleNav(c, v)} /></td>
                     <td className="py-3 px-4">
