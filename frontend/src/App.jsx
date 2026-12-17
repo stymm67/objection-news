@@ -14,6 +14,7 @@ import EPaper from './pages/EPaper';
 import { Saved, Profile } from './pages/Account';
 import ResetPassword from './pages/ResetPassword';
 import AdminApp from './admin/AdminApp';
+import Terms from './pages/Terms';
 
 const NotFound = () => (
   <Container className="py-16">
@@ -57,6 +58,7 @@ function PublicSite({ path, search }) {
   } else if (path === '/saved') page = <Saved />;
   else if (path === '/profile') page = <Profile />;
   else if (path === '/reset-password') page = <ResetPassword />;
+  else if (path === '/terms') page = <Terms />;
   else page = <NotFound />;
 
   return (
