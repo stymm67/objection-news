@@ -58,11 +58,11 @@ export default function Home() {
   const layout = useMemo(() => {
     const lead = articles.find((a) => a.isFeatured) || articles[0] || null;
     const rest = articles.filter((a) => a._id !== lead?._id);
-    const col1 = rest.slice(0, 2);
-    const col2 = rest.slice(2, 6);
-    const spotlight = rest.slice(6, 8);
+    const col1 = rest.slice(0, 4);
+    const col2 = rest.slice(4, 10);
+    const spotlight = rest.slice(10, 14);
     const mostRead = [...articles].sort((a, b) => (b.views || 0) - (a.views || 0));
-    const picked = rest.slice(8, 11);
+    const picked = rest.slice(14, 17);
     const recommended = picked.length >= 2 ? picked : mostRead.slice(0, 3);
     const videos = articles.filter((a) => a.videoUrl).slice(0, 4);
     const sections = categories
@@ -94,15 +94,15 @@ export default function Home() {
           </section>
 
           {spotlight.length > 0 && (
-            <section className="xl:col-span-2 xl:border-l xl:border-stone-300 xl:pl-8" aria-label="Spotlight">
+            <section className="xl:col-span-3 xl:border-l xl:border-stone-300 xl:pl-8" aria-label="Spotlight">
               <h2 className="font-serif text-[1.5rem] font-semibold text-brand mb-3">Spotlight</h2>
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-1">{spotlight.map((a) => <TintCard key={a._id} a={a} />)}</div>
             </section>
           )}
 
-          <aside className="md:col-span-2 xl:col-span-4 space-y-8" aria-label="Recommended">
+          <aside className="md:col-span-2 xl:col-span-3 space-y-8" aria-label="Recommended">
             <section>
-              <h2 className="font-serif font-semibold uppercase tracking-wide text-[1.7rem] border-t border-stone-300 pt-4 mb-4">Recommended for you</h2>
+              <h2 className="font-serif font-semibold uppercase tracking-wide text-[1.5rem] border-t border-stone-300 pt-4 mb-4">Recommended for you</h2>
               <StoryCard a={recommended[0]} />
               <div className="mt-4 border-t border-stone-300 pt-4">{recommended.slice(1).map((a) => <RowCard key={a._id} a={a} />)}</div>
             </section>
