@@ -203,6 +203,7 @@ export default function Header() {
       <nav aria-label="Mobile Sections" className="lg:hidden overflow-x-auto border-y border-stone-200 bg-white scrollbar-none">
         <div className="flex items-center px-2">
           {navLink('/', path === '/', language === 'hi' ? 'मुख्य पृष्ठ' : 'Home')}
+          {navLink('/epaper', path === '/epaper', language === 'hi' ? 'ई-पेपर' : 'E-Paper')}
           {navCats.map((c) => navLink(`/category/${c.slug}`, activeSlug === c.slug, language === 'hi' && c.nameHindi ? c.nameHindi : c.name))}
         </div>
       </nav>
@@ -214,6 +215,7 @@ export default function Header() {
         <Container>
           <div className="flex items-center">
             {navLink('/', path === '/', language === 'hi' ? 'मुख्य पृष्ठ' : 'Home')}
+            {navLink('/epaper', path === '/epaper', language === 'hi' ? 'ई-पेपर' : 'E-Paper')}
             {inline.map((c) => navLink(`/category/${c.slug}`, activeSlug === c.slug, language === 'hi' && c.nameHindi ? c.nameHindi : c.name))}
             {more.length > 0 && (
               <div className="relative" ref={moreRef}>
@@ -282,6 +284,7 @@ export default function Header() {
             </div>
             <div className="flex-1 overflow-y-auto py-2">
               <Link to="/" className="block px-5 py-3 text-base font-bold border-b border-stone-100">{language === 'hi' ? 'मुख्य पृष्ठ' : 'Home'}</Link>
+              <Link to="/epaper" className={`block px-5 py-3 text-base font-bold border-b border-stone-100 ${path === '/epaper' ? 'text-brand' : 'text-stone-800'}`}>{language === 'hi' ? 'ई-पेपर' : 'E-Paper'}</Link>
               {navCats.map((c) => (
                 <div key={c._id} className="border-b border-stone-100">
                   <Link to={`/category/${c.slug}`} className={`block px-5 py-3 text-base font-semibold ${activeSlug === c.slug ? 'text-brand' : 'text-stone-800'}`}>

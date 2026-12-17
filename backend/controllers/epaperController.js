@@ -1,0 +1,115 @@
+import { supabase } from '../config/supabase.js';
+import { asyncHandler, httpError, hasOwn, logActivity, STAFF_ROLES } from '../utils/helpers.js';
+
+const format = (e) => ({
+  _id: e.id,
+  id: e.id,
+  title: e.title,
+  edition: e.edition || 'Main Edition',
+  publishDate: e.publish_date,
+  coverImage: e.cover_image || '',
+  pdfUrl: e.pdf_url || '',
+  summary: e.summary || '',
+  isActive: e.is_active !== false,
+  createdAt: e.created_at
+});
+
+const hasActiveSubscription = async (user) => {
+  if (!user) return false;
+  if (STAFF_ROLES.includes(user.role)) return true;
+  const now = new Date().toISOString();
+  const { data } = await supabase
+    .from('epaper_subscriptions')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('status', 'active')
+    .gt('expires_at', now)
+    .limit(1)
+    .maybeSingle();
+  return !!data;
+};
+
+// Public: list editions (hides pdfUrl if user doesn't have an active ₹99/month subscription)
+export const getEpapers = asyncHandler(async (req, res) => {
+  const { data, error } = await supabase
+    .from('epapers')
+    .select('*')
+    .eq('is_active', true)
+    .order('publish_date', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+
+  const unlocked = await hasActiveSubscription(req.user);
+  res.json({
+    success: true,
+    unlocked,
+    priceInr: 99,
+    data: (data || []).map((e) => {
+      const item = format(e);
+      if (!unlocked) item.pdfUrl = '';
+      return item;
+    })
+  });
+});
+
+// Staff (Admin + SuperAdmin): full list
+export const getEpapersAdmin = asyncHandler(async (req, res) => {
+  const { data, error } = await supabase
+    .from('epapers')
+    .select('*')
+    .order('publish_date', { ascending: false })
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  res.json({ success: true, data: (data || []).map(format) });
+});
+
+export const createEpaper = asyncHandler(async (req, res) => {
+  const title = String(req.body.title || '').trim();
+  const pdfUrl = String(req.body.pdfUrl || '').trim();
+  if (!title) throw httpError(400, 'E-Paper title is required');
+  if (!pdfUrl) throw httpError(400, 'PDF or E-Paper link is required');
+
+  const { data, error } = await supabase.from('epapers').insert([{
+    title,
+    edition: String(req.body.edition || 'Main Edition').trim(),
+    publish_date: req.body.publishDate || new Date().toISOString().slice(0, 10),
+    cover_image: String(req.body.coverImage || '').trim(),
+    pdf_url: pdfUrl,
+    summary: String(req.body.summary || '').trim(),
+    is_active: hasOwn(req.body, 'isActive') ? !!req.body.isActive : true,
+    created_by: req.user.id
+  }]).select().single();
+  if (error) throw error;
+
+  await logActivity(req, 'created', 'epaper', title);
+  res.status(201).json({ success: true, data: format(data) });
+});
+
+export const updateEpaper = asyncHandler(async (req, res) => {
+  const { data: existing } = await supabase.from('epapers').select('*').eq('id', req.params.id).maybeSingle();
+  if (!existing) throw httpError(404, 'E-Paper edition not found');
+
+  const payload = {};
+  if (hasOwn(req.body, 'title')) payload.title = String(req.body.title).trim();
+  if (hasOwn(req.body, 'edition')) payload.edition = String(req.body.edition).trim();
+  if (hasOwn(req.body, 'publishDate')) payload.publish_date = req.body.publishDate;
+  if (hasOwn(req.body, 'coverImage')) payload.cover_image = String(req.body.coverImage).trim();
+  if (hasOwn(req.body, 'pdfUrl')) payload.pdf_url = String(req.body.pdfUrl).trim();
+  if (hasOwn(req.body, 'summary')) payload.summary = String(req.body.summary).trim();
+  if (hasOwn(req.body, 'isActive')) payload.is_active = !!req.body.isActive;
+
+  const { data, error } = await supabase.from('epapers').update(payload).eq('id', existing.id).select().single();
+  if (error) throw error;
+
+  await logActivity(req, 'updated', 'epaper', data.title);
+  res.json({ success: true, data: format(data) });
+});
+
+export const deleteEpaper = asyncHandler(async (req, res) => {
+  const { data: existing } = await supabase.from('epapers').select('*').eq('id', req.params.id).maybeSingle();
+  if (!existing) throw httpError(404, 'E-Paper edition not found');
+  const { error } = await supabase.from('epapers').delete().eq('id', existing.id);
+  if (error) throw error;
+  await logActivity(req, 'deleted', 'epaper', existing.title);
+  res.json({ success: true, message: 'E-Paper deleted' });
+});

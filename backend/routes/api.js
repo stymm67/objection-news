@@ -22,6 +22,7 @@ import { authorizeRoles } from '../middleware/roleMiddleware.js';
 import { upload } from '../middleware/uploadMiddleware.js';
 import { rateLimit } from '../utils/helpers.js';
 import { supabase } from '../config/supabase.js';
+import { getEpapers, getEpapersAdmin, createEpaper, updateEpaper, deleteEpaper } from '../controllers/epaperController.js';
 
 const router = express.Router();
 // Roles: SuperAdmin = everything · Admin = news, categories/cities & live push · User = view only
@@ -48,6 +49,12 @@ router.get('/ticker', getLiveTicker);
 router.get('/external-news', getExternalNews);
 router.post('/newsletter/subscribe', subscribeNewsletter);
 
+// ---- E-Paper (₹99/month subscription) ----
+router.get('/epapers', optionalAuth, getEpapers);
+router.get('/admin/epapers', ...staff, getEpapersAdmin);
+router.post('/admin/epapers', ...staff, createEpaper);
+router.put('/admin/epapers/:id', ...staff, updateEpaper);
+router.delete('/admin/epapers/:id', ...staff, deleteEpaper);
 // ---- Public Indian States & UTs list (All 28 States + 8 UTs) ----
 router.get('/states', async (req, res) => {
   try {
