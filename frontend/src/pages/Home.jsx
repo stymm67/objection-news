@@ -7,9 +7,6 @@ export default function LiveDeskTicker() {
     gold24k: "--",
     gold22k: "--",
     silver1kg: "--",
-    btc: null,
-    eth: null,
-    sol: null,
   });
 
   const formatINR = (num) =>
@@ -27,12 +24,7 @@ export default function LiveDeskTicker() {
         ).then((r) => r.json()),
       ]);
 
-      // 2. Live Crypto API (CoinGecko - Free, No API Key)
-      const cryptoRes = await fetch(
-        "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=inr&include_24hr_change=true"
-      ).then((r) => r.json());
-
-      // 3. Live Gold & Silver (CoinGecko PAX Gold / Kinesis Silver)
+      // 2. Live Gold & Silver (CoinGecko PAX Gold / Kinesis Silver)
       const metalRes = await fetch(
         "https://api.coingecko.com/api/v3/simple/price?ids=pax-gold,kinesis-silver&vs_currencies=inr"
       ).then((r) => r.json());
@@ -52,9 +44,6 @@ export default function LiveDeskTicker() {
         gold24k: formatINR(goldPer10g24k),
         gold22k: formatINR(goldPer10g22k),
         silver1kg: formatINR(silverPer1kg),
-        btc: cryptoRes?.bitcoin,
-        eth: cryptoRes?.ethereum,
-        sol: cryptoRes?.solana,
       });
     } catch (err) {
       console.error("Live ticker fetch error:", err);
@@ -66,21 +55,6 @@ export default function LiveDeskTicker() {
     const interval = setInterval(fetchLiveData, 5 * 60 * 1000); // Har 5 minute mein refresh
     return () => clearInterval(interval);
   }, []);
-
-  const renderCryptoChange = (coin) => {
-    if (!coin) return null;
-    const change = Number(coin.inr_24h_change || 0).toFixed(2);
-    const isUp = Number(change) >= 0;
-    return (
-      <span
-        className={
-          isUp ? "text-green-600 font-semibold" : "text-red-600 font-semibold"
-        }
-      >
-        {isUp ? "▲" : "▼"} {Math.abs(change)}%
-      </span>
-    );
-  };
 
   return (
     <div className="flex items-center gap-6 overflow-x-auto whitespace-nowrap px-4 py-2 text-xs border-y bg-white">
@@ -108,19 +82,6 @@ export default function LiveDeskTicker() {
       <span className="text-gray-500 shrink-0">
         SILVER (1KG){" "}
         <strong className="text-black ml-1">{ticker.silver1kg}</strong>
-      </span>
-
-      <span className="text-gray-500 flex items-center gap-1 shrink-0">
-        BTC <strong className="text-black">{formatINR(ticker.btc?.inr)}</strong>{" "}
-        {renderCryptoChange(ticker.btc)}
-      </span>
-      <span className="text-gray-500 flex items-center gap-1 shrink-0">
-        ETH <strong className="text-black">{formatINR(ticker.eth?.inr)}</strong>{" "}
-        {renderCryptoChange(ticker.eth)}
-      </span>
-      <span className="text-gray-500 flex items-center gap-1 shrink-0">
-        SOL <strong className="text-black">{formatINR(ticker.sol?.inr)}</strong>{" "}
-        {renderCryptoChange(ticker.sol)}
       </span>
     </div>
   );
