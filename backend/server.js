@@ -16,11 +16,19 @@ if (!process.env.JWT_SECRET) {
   console.error('[Config Error]: JWT_SECRET is not set in backend/.env – login and registration will fail.');
 }
 
+const defaultOrigins = [
+  'https://objectionnews.in',
+  'https://www.objectionnews.in',
+  'https://objectionnews.vercel.app',
+  'http://localhost:5173',
+];
+
 const configuredOrigins = [process.env.FRONTEND_URL, process.env.CLIENT_URL]
   .filter(Boolean)
   .flatMap(value => value.split(',').map(origin => origin.trim()))
   .filter(Boolean);
-const allowedOrigins = [...new Set(configuredOrigins.length ? configuredOrigins : ['http://localhost:5173'])];
+
+const allowedOrigins = [...new Set([...defaultOrigins, ...configuredOrigins])];
 
 app.use(cors({
   origin(origin, callback) {
