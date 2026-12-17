@@ -10,8 +10,7 @@ const UPI_ID = 'objectionnews@axl';
 const PAYEE_NAME = 'Mr. Satyam Gupta';
 const AMOUNT = '99';
 
-const upiLink = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${AMOUNT}&cu=INR&tn=${encodeURIComponent('Objection News E-Paper')}`;
-const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiLink)}`;
+const upiLink = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${AMOUNT}&cu=INR&tn=${encodeURIComponent('Objection News E-Paper')}`; const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiLink)}`;
 
 export default function EPaper() {
   const { user } = useAuth();
@@ -110,7 +109,7 @@ export default function EPaper() {
         {unlocked ? (
           <div className="inline-flex items-center gap-2 bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 px-4 py-2.5 rounded-sm text-sm font-bold whitespace-nowrap">
             <CheckCircle2 className="w-4 h-4" />
-            {isStaff(user) ? 'Staff Access Unlocked' : 'Subscribed (28 Days)'}
+            {isStaff(user) ? 'Staff Access Unlocked' : 'Subscribed (12 Months)'}
           </div>
         ) : pending ? (
           <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/40 text-amber-200 px-4 py-2.5 rounded-sm text-sm font-bold whitespace-nowrap">
@@ -119,8 +118,8 @@ export default function EPaper() {
           </div>
         ) : (
           <div className="bg-white text-ink p-4 rounded-sm shrink-0 text-center min-w-[14rem]">
-            <div className="text-xs font-bold uppercase tracking-wider text-stone-500">Monthly Plan (28 Days)</div>
-            <div className="text-3xl font-black mt-0.5">₹99<span className="text-sm font-semibold text-stone-500">/28 days</span></div>
+            <div className="text-xs font-bold uppercase tracking-wider text-stone-500">Yearly Plan (12 Months)</div>
+            <div className="text-3xl font-black mt-0.5">₹99<span className="text-sm font-semibold text-stone-500">/year</span></div>
             <button
               onClick={handleSubscribe}
               className="mt-3 w-full bg-brand hover:bg-brand-dark text-white text-sm font-bold py-2.5 px-4 rounded-sm transition-colors"
@@ -178,7 +177,7 @@ export default function EPaper() {
                       onClick={handleSubscribe}
                       className="w-full inline-flex items-center justify-center gap-1.5 border border-brand text-brand hover:bg-brand hover:text-white text-sm font-bold py-2 rounded-sm transition-colors"
                     >
-                      <Lock className="w-3.5 h-3.5" /> Unlock for ₹99 (28 days)
+                      <Lock className="w-3.5 h-3.5" /> Unlock for ₹99 (12 months)
                     </button>
                   )}
                 </div>
@@ -197,7 +196,7 @@ export default function EPaper() {
             </button>
 
             <h3 className="font-serif text-2xl font-bold text-ink">Pay ₹99 via UPI</h3>
-            <p className="text-xs text-stone-500 mt-0.5">To: <span className="font-semibold text-stone-700">{PAYEE_NAME}</span> · 28 days access</p>
+            <p className="text-xs text-stone-500 mt-0.5">To: <span className="font-semibold text-stone-700">{PAYEE_NAME}</span> · 12 months access</p>
 
             {/* Auto-generated QR Code */}
             <div className="mt-4 flex flex-col items-center bg-stone-50 border border-stone-200 rounded-sm p-4">

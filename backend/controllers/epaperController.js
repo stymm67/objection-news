@@ -41,7 +41,7 @@ const getUserSubscriptionStatus = async (user) => {
   return { unlocked: false, pending: !!pending };
 };
 
-// Public: list editions (hides pdfUrl if user doesn't have an active ₹99 / 28-day subscription)
+// Public: list editions (hides pdfUrl if user doesn't have an active ₹99 / 365-day subscription)
 export const getEpapers = asyncHandler(async (req, res) => {
   const { data, error } = await supabase
     .from('epapers')
@@ -57,7 +57,7 @@ export const getEpapers = asyncHandler(async (req, res) => {
     unlocked,
     pending,
     priceInr: 99,
-    durationDays: 28,
+    durationDays: 365,
     data: (data || []).map((e) => {
       const item = format(e);
       if (!unlocked) item.pdfUrl = '';
@@ -98,7 +98,7 @@ export const submitUpiPayment = asyncHandler(async (req, res) => {
       user_name: req.user.name || '',
       utr_number: utr,
       screenshot_url: screenshotUrl,
-      plan_name: 'Monthly E-Paper (28 Days)',
+      plan_name: 'Yearly E-Paper (12 Months)',
       price_inr: 99,
       status: 'pending'
     }])
@@ -108,7 +108,7 @@ export const submitUpiPayment = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: 'Payment & screenshot submitted! Once verified, your E-Paper access will unlock for 28 days.',
+    message: 'Payment & screenshot submitted! Once verified, your E-Paper access will unlock for 12 months (365 days).',
     data
   });
 });
@@ -123,7 +123,7 @@ export const getEpaperSubscriptionsAdmin = asyncHandler(async (req, res) => {
   res.json({ success: true, data: data || [] });
 });
 
-// Staff: approve or reject a UPI subscription request (28 days access on approve)
+// Staff: approve or reject a UPI subscription request (365 days access on approve)
 export const updateEpaperSubscriptionAdmin = asyncHandler(async (req, res) => {
   const action = String(req.body.status || '').toLowerCase();
   if (!['active', 'rejected'].includes(action)) {
@@ -133,7 +133,7 @@ export const updateEpaperSubscriptionAdmin = asyncHandler(async (req, res) => {
   const payload = { status: action };
   if (action === 'active') {
     const now = new Date();
-    const expires = new Date(now.getTime() + 28 * 24 * 60 * 60 * 1000);
+    const expires = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000);
     payload.starts_at = now.toISOString();
     payload.expires_at = expires.toISOString();
   }

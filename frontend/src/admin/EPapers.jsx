@@ -83,7 +83,7 @@ export default function EPapers() {
   const updateSub = async (id, status) => {
     try {
       await api.put(`/admin/epapers/subscriptions/${id}`, { status });
-      showToast(status === 'active' ? 'Subscription approved (28 days)' : 'Payment rejected');
+      showToast(status === 'active' ? 'Subscription approved (12 months)' : 'Payment rejected');
       await load();
     } catch (err) {
       showToast(errMsg(err), 'error');
@@ -94,11 +94,11 @@ export default function EPapers() {
 
   return (
     <>
-      <PageHeader title="E-Paper Desk" subtitle="Upload daily E-Paper editions and approve ₹99 (28 days) UPI subscriptions." />
+      <PageHeader title="E-Paper Desk" subtitle="Upload daily E-Paper editions and approve ₹99 (12 months) UPI subscriptions." />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
 
       {/* Pending & Recent UPI Subscriptions */}
-      <Card title="UPI Subscription Requests (₹99 / 28 days)" className="mb-6" pad={false}>
+      <Card title="UPI Subscription Requests (₹99 / 12 months)" className="mb-6" pad={false}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-stone-50 text-stone-500 text-xs font-bold border-b border-stone-200">
@@ -145,7 +145,7 @@ export default function EPapers() {
                   <td className="py-3 px-4 text-right">
                     {s.status === 'pending' && (
                       <div className="inline-flex gap-1">
-                        <button onClick={() => updateSub(s.id, 'active')} title="Approve (28 days)" className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1 rounded-sm">
+                        <button onClick={() => updateSub(s.id, 'active')} title="Approve (12 months)" className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1 rounded-sm">
                           <Check className="w-3.5 h-3.5" /> Approve
                         </button>
                         <button onClick={() => updateSub(s.id, 'rejected')} title="Reject" className="inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1 rounded-sm">
