@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2, ExternalLink, FileText, Check, X } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, FileText, Check, X, Image as ImageIcon } from 'lucide-react';
 import api from '../api/client';
 import { Card, PageHeader, Btn, Label, inputCls, Notice, Switch } from './ui';
 import { Spinner } from '../components/ui';
@@ -23,6 +23,7 @@ export default function EPapers() {
   const [error, setError] = useState('');
   const [form, setForm] = useState({ ...EMPTY });
   const [saving, setSaving] = useState(false);
+  const [previewImg, setPreviewImg] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -82,7 +83,7 @@ export default function EPapers() {
   const updateSub = async (id, status) => {
     try {
       await api.put(`/admin/epapers/subscriptions/${id}`, { status });
-      showToast(status === 'active' ? 'Subscription approved (30 days)' : 'Payment rejected');
+      showToast(status === 'active' ? 'Subscription approved (28 days)' : 'Payment rejected');
       await load();
     } catch (err) {
       showToast(errMsg(err), 'error');
@@ -93,24 +94,25 @@ export default function EPapers() {
 
   return (
     <>
-      <PageHeader title="E-Paper Desk" subtitle="Upload daily E-Paper editions and approve ₹99/month UPI subscriptions." />
+      <PageHeader title="E-Paper Desk" subtitle="Upload daily E-Paper editions and approve ₹99 (28 days) UPI subscriptions." />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
 
       {/* Pending & Recent UPI Subscriptions */}
-      <Card title="UPI Subscription Requests (₹99/month)" className="mb-6" pad={false}>
+      <Card title="UPI Subscription Requests (₹99 / 28 days)" className="mb-6" pad={false}>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead className="bg-stone-50 text-stone-500 text-xs font-bold border-b border-stone-200">
               <tr>
                 <th className="py-2.5 px-4">Reader</th>
                 <th className="py-2.5 px-4">UTR / Ref No.</th>
+                <th className="py-2.5 px-4">Screenshot</th>
                 <th className="py-2.5 px-4">Status</th>
                 <th className="py-2.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
               {subs.length === 0 ? (
-                <tr><td colSpan={4} className="py-6 text-center text-stone-400">No UPI payment requests yet.</td></tr>
+                <tr><td colSpan={5} className="py-6 text-center text-stone-400">No UPI payment requests yet.</td></tr>
               ) : subs.map((s) => (
                 <tr key={s.id} className="hover:bg-stone-50">
                   <td className="py-3 px-4">
@@ -118,6 +120,19 @@ export default function EPapers() {
                     <div className="text-xs text-stone-500">{s.user_email}</div>
                   </td>
                   <td className="py-3 px-4 font-mono text-xs font-bold">{s.utr_number || '—'}</td>
+                  <td className="py-3 px-4">
+                    {s.screenshot_url ? (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewImg(s.screenshot_url)}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline"
+                      >
+                        <ImageIcon className="w-3.5 h-3.5" /> View Screenshot
+                      </button>
+                    ) : (
+                      <span className="text-xs text-stone-400">No image</span>
+                    )}
+                  </td>
                   <td className="py-3 px-4">
                     <span className={`inline-block text-[11px] font-bold uppercase px-2 py-0.5 rounded-sm ${
                       s.status === 'active' ? 'bg-emerald-100 text-emerald-800'
@@ -130,7 +145,7 @@ export default function EPapers() {
                   <td className="py-3 px-4 text-right">
                     {s.status === 'pending' && (
                       <div className="inline-flex gap-1">
-                        <button onClick={() => updateSub(s.id, 'active')} title="Approve" className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1 rounded-sm">
+                        <button onClick={() => updateSub(s.id, 'active')} title="Approve (28 days)" className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1 rounded-sm">
                           <Check className="w-3.5 h-3.5" /> Approve
                         </button>
                         <button onClick={() => updateSub(s.id, 'rejected')} title="Reject" className="inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1 rounded-sm">
@@ -221,6 +236,18 @@ export default function EPapers() {
           </table>
         </div>
       </Card>
+
+      {/* Screenshot Preview Modal */}
+      {previewImg && (
+        <div className="fixed inset-0 z-[95] bg-black/75 flex items-center justify-center p-4" onClick={() => setPreviewImg('')}>
+          <div className="relative max-w-lg w-full bg-white p-2 rounded-sm shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setPreviewImg('')} aria-label="Close" className="absolute -top-3 -right-3 bg-ink text-white rounded-full p-1.5 shadow">
+              <X className="w-4 h-4" />
+            </button>
+            <img src={previewImg} alt="Payment screenshot" className="w-full max-h-[80vh] object-contain rounded-sm" />
+          </div>
+        </div>
+      )}
     </>
   );
 }

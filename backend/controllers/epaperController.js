@@ -41,7 +41,7 @@ const getUserSubscriptionStatus = async (user) => {
   return { unlocked: false, pending: !!pending };
 };
 
-// Public: list editions (hides pdfUrl if user doesn't have an active ₹99/month subscription)
+// Public: list editions (hides pdfUrl if user doesn't have an active ₹99 / 28-day subscription)
 export const getEpapers = asyncHandler(async (req, res) => {
   const { data, error } = await supabase
     .from('epapers')
@@ -57,6 +57,7 @@ export const getEpapers = asyncHandler(async (req, res) => {
     unlocked,
     pending,
     priceInr: 99,
+    durationDays: 28,
     data: (data || []).map((e) => {
       const item = format(e);
       if (!unlocked) item.pdfUrl = '';
@@ -65,11 +66,16 @@ export const getEpapers = asyncHandler(async (req, res) => {
   });
 });
 
-// Logged-in user: submit 12-digit UTR number after paying ₹99 via UPI
+// Logged-in user: submit 12-digit UTR number + payment screenshot after paying ₹99 via UPI
 export const submitUpiPayment = asyncHandler(async (req, res) => {
   const utr = String(req.body.utrNumber || '').trim();
+  const screenshotUrl = String(req.body.screenshotUrl || '').trim();
+
   if (!utr || utr.length < 8) {
     throw httpError(400, 'Please enter a valid UPI UTR / Reference number.');
+  }
+  if (!screenshotUrl) {
+    throw httpError(400, 'Please upload your payment screenshot.');
   }
 
   const { data: existingPending } = await supabase
@@ -91,7 +97,8 @@ export const submitUpiPayment = asyncHandler(async (req, res) => {
       user_email: req.user.email || '',
       user_name: req.user.name || '',
       utr_number: utr,
-      plan_name: 'Monthly E-Paper',
+      screenshot_url: screenshotUrl,
+      plan_name: 'Monthly E-Paper (28 Days)',
       price_inr: 99,
       status: 'pending'
     }])
@@ -101,7 +108,7 @@ export const submitUpiPayment = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    message: 'Payment submitted! Once verified, your E-Paper access will unlock for 30 days.',
+    message: 'Payment & screenshot submitted! Once verified, your E-Paper access will unlock for 28 days.',
     data
   });
 });
@@ -116,7 +123,7 @@ export const getEpaperSubscriptionsAdmin = asyncHandler(async (req, res) => {
   res.json({ success: true, data: data || [] });
 });
 
-// Staff: approve or reject a UPI subscription request
+// Staff: approve or reject a UPI subscription request (28 days access on approve)
 export const updateEpaperSubscriptionAdmin = asyncHandler(async (req, res) => {
   const action = String(req.body.status || '').toLowerCase();
   if (!['active', 'rejected'].includes(action)) {
@@ -126,7 +133,7 @@ export const updateEpaperSubscriptionAdmin = asyncHandler(async (req, res) => {
   const payload = { status: action };
   if (action === 'active') {
     const now = new Date();
-    const expires = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const expires = new Date(now.getTime() + 28 * 24 * 60 * 60 * 1000);
     payload.starts_at = now.toISOString();
     payload.expires_at = expires.toISOString();
   }

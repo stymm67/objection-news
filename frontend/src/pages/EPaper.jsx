@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Newspaper, CheckCircle2, ExternalLink, X, Copy, Check, Clock, Smartphone } from 'lucide-react';
+import { Lock, Newspaper, CheckCircle2, ExternalLink, X, Copy, Check, Clock, Smartphone, Upload } from 'lucide-react';
 import api from '../api/client';
 import { Container, Spinner, EmptyState } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -23,6 +23,7 @@ export default function EPaper() {
   const [payModal, setPayModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [utr, setUtr] = useState('');
+  const [screenshotUrl, setScreenshotUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const load = () => {
@@ -53,17 +54,34 @@ export default function EPaper() {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('Screenshot must be under 2 MB', 'error');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setScreenshotUrl(String(reader.result || ''));
+    reader.readAsDataURL(file);
+  };
+
   const submitUtr = async (e) => {
     e.preventDefault();
     if (utr.trim().length < 8) {
       showToast('Enter a valid UTR / Reference number', 'error');
       return;
     }
+    if (!screenshotUrl) {
+      showToast('Please upload your payment screenshot', 'error');
+      return;
+    }
     setSubmitting(true);
     try {
-      await api.post('/epapers/subscribe-upi', { utrNumber: utr.trim() });
-      showToast('Payment submitted for verification!');
+      await api.post('/epapers/subscribe-upi', { utrNumber: utr.trim(), screenshotUrl });
+      showToast('Payment & screenshot submitted for verification!');
       setUtr('');
+      setScreenshotUrl('');
       setPayModal(false);
       setPending(true);
     } catch (err) {
@@ -92,7 +110,7 @@ export default function EPaper() {
         {unlocked ? (
           <div className="inline-flex items-center gap-2 bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 px-4 py-2.5 rounded-sm text-sm font-bold whitespace-nowrap">
             <CheckCircle2 className="w-4 h-4" />
-            {isStaff(user) ? 'Staff Access Unlocked' : 'Subscribed (₹99/mo)'}
+            {isStaff(user) ? 'Staff Access Unlocked' : 'Subscribed (28 Days)'}
           </div>
         ) : pending ? (
           <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/40 text-amber-200 px-4 py-2.5 rounded-sm text-sm font-bold whitespace-nowrap">
@@ -101,8 +119,8 @@ export default function EPaper() {
           </div>
         ) : (
           <div className="bg-white text-ink p-4 rounded-sm shrink-0 text-center min-w-[14rem]">
-            <div className="text-xs font-bold uppercase tracking-wider text-stone-500">Monthly Plan</div>
-            <div className="text-3xl font-black mt-0.5">₹99<span className="text-sm font-semibold text-stone-500">/month</span></div>
+            <div className="text-xs font-bold uppercase tracking-wider text-stone-500">Monthly Plan (28 Days)</div>
+            <div className="text-3xl font-black mt-0.5">₹99<span className="text-sm font-semibold text-stone-500">/28 days</span></div>
             <button
               onClick={handleSubscribe}
               className="mt-3 w-full bg-brand hover:bg-brand-dark text-white text-sm font-bold py-2.5 px-4 rounded-sm transition-colors"
@@ -160,7 +178,7 @@ export default function EPaper() {
                       onClick={handleSubscribe}
                       className="w-full inline-flex items-center justify-center gap-1.5 border border-brand text-brand hover:bg-brand hover:text-white text-sm font-bold py-2 rounded-sm transition-colors"
                     >
-                      <Lock className="w-3.5 h-3.5" /> Unlock for ₹99/month
+                      <Lock className="w-3.5 h-3.5" /> Unlock for ₹99 (28 days)
                     </button>
                   )}
                 </div>
@@ -179,11 +197,11 @@ export default function EPaper() {
             </button>
 
             <h3 className="font-serif text-2xl font-bold text-ink">Pay ₹99 via UPI</h3>
-            <p className="text-xs text-stone-500 mt-0.5">To: <span className="font-semibold text-stone-700">{PAYEE_NAME}</span> · 30 days access</p>
+            <p className="text-xs text-stone-500 mt-0.5">To: <span className="font-semibold text-stone-700">{PAYEE_NAME}</span> · 28 days access</p>
 
             {/* Auto-generated QR Code */}
             <div className="mt-4 flex flex-col items-center bg-stone-50 border border-stone-200 rounded-sm p-4">
-              <img src={qrUrl} alt="UPI QR Code for ₹99" className="w-44 h-44 bg-white p-2 border border-stone-200 rounded-sm" />
+              <img src={qrUrl} alt="UPI QR Code for ₹99" className="w-40 h-40 bg-white p-2 border border-stone-200 rounded-sm" />
               <div className="mt-3 flex items-center gap-2 bg-white border border-stone-300 px-3 py-1.5 rounded-sm w-full justify-between">
                 <span className="text-sm font-mono font-bold text-ink truncate">{UPI_ID}</span>
                 <button type="button" onClick={copyUpi} className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline shrink-0">
@@ -198,7 +216,7 @@ export default function EPaper() {
               </a>
             </div>
 
-            {/* UTR Submission Form */}
+            {/* UTR + Screenshot Submission Form */}
             <form onSubmit={submitUtr} className="mt-4 space-y-3">
               <div>
                 <label htmlFor="utr-input" className="block text-xs font-bold uppercase tracking-wide text-stone-600 mb-1">
@@ -212,10 +230,27 @@ export default function EPaper() {
                   placeholder="e.g. 435198273645"
                   className="w-full border border-stone-300 rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-brand"
                 />
-                <p className="text-[11px] text-stone-500 mt-1">
-                  After paying ₹99, paste the UTR/Transaction ID from PhonePe, GPay, or Paytm above.
-                </p>
               </div>
+
+              <div>
+                <label htmlFor="ss-input" className="block text-xs font-bold uppercase tracking-wide text-stone-600 mb-1">
+                  Upload Payment Screenshot (Max 2 MB)
+                </label>
+                <label
+                  htmlFor="ss-input"
+                  className="flex flex-col items-center justify-center border-2 border-dashed border-stone-300 rounded-sm p-3 cursor-pointer hover:border-brand bg-stone-50"
+                >
+                  {screenshotUrl ? (
+                    <img src={screenshotUrl} alt="Payment screenshot preview" className="max-h-36 object-contain rounded-sm" />
+                  ) : (
+                    <div className="flex items-center gap-2 text-xs font-semibold text-stone-600">
+                      <Upload className="w-4 h-4 text-brand" /> Click to choose screenshot
+                    </div>
+                  )}
+                  <input id="ss-input" type="file" accept="image/*" onChange={handleFileChange} className="hidden" />
+                </label>
+              </div>
+
               <button
                 type="submit"
                 disabled={submitting}
