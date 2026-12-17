@@ -124,7 +124,7 @@ export default function Header() {
   const { categories, language, showToast } = useSite();
   const { user, logout } = useAuth();
   const { setAuthModal } = useSite();
-  const { path } = useLocation();
+  const { path, search } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
@@ -132,7 +132,7 @@ export default function Header() {
   useOutside(moreRef, () => setMoreOpen(false));
   const visible = useVisibleCount();
 
-  useEffect(() => { setMobileOpen(false); setMoreOpen(false); }, [path]);
+  useEffect(() => { setMobileOpen(false); setMoreOpen(false); }, [path, search]);
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
@@ -142,6 +142,11 @@ export default function Header() {
   const inline = navCats.slice(0, visible);
   const more = navCats.slice(visible);
   const activeSlug = matchPath('/category/:slug', path)?.slug;
+  const activeCity = new URLSearchParams(search || '').get('city') || '';
+
+  // Find active category to show its cities horizontally below the navbar
+  const activeCat = useMemo(() => categories.find((c) => c.slug === activeSlug), [categories, activeSlug]);
+  const showCityBar = activeCat && Array.isArray(activeCat.cities) && activeCat.cities.length > 0;
 
   const today = useMemo(() => {
     const now = new Date();
@@ -204,44 +209,12 @@ export default function Header() {
 
       <LiveNews />
 
-      {/* Desktop Sections Bar */}
+      {/* Desktop Sections Bar (NO vertical hover dropdown) */}
       <nav aria-label="Sections" className="hidden lg:block sticky top-0 z-40 bg-white border-b border-stone-300">
         <Container>
           <div className="flex items-center">
             {navLink('/', path === '/', language === 'hi' ? 'मुख्य पृष्ठ' : 'Home')}
-            {inline.map((c) => {
-              const label = language === 'hi' && c.nameHindi ? c.nameHindi : c.name;
-              const active = activeSlug === c.slug;
-              const hasCities = Array.isArray(c.cities) && c.cities.length > 0;
-              if (!hasCities) return navLink(`/category/${c.slug}`, active, label);
-              return (
-                <div key={c._id} className="relative group">
-                  <Link
-                    to={`/category/${c.slug}`}
-                    aria-current={active ? 'page' : undefined}
-                    className={`relative px-3 xl:px-3.5 py-3 text-[0.95rem] font-medium whitespace-nowrap transition-colors inline-flex items-center gap-1 ${active ? 'text-brand' : 'text-stone-700 hover:text-brand'}`}
-                  >
-                    {label}
-                    <ChevronDown className="w-3.5 h-3.5 text-stone-400 group-hover:text-brand transition-transform group-hover:rotate-180" />
-                    {active && <span className="absolute left-0 right-0 -bottom-px h-[3px] bg-brand" />}
-                  </Link>
-                  <div className="hidden group-hover:block absolute left-0 top-full bg-white border border-stone-200 shadow-xl rounded-sm min-w-[12rem] py-1 z-50 fade-in">
-                    <Link to={`/category/${c.slug}`} className="block px-4 py-2 text-xs font-bold uppercase tracking-wider text-brand hover:bg-stone-50 border-b border-stone-100">
-                      All {label}
-                    </Link>
-                    {c.cities.map((city) => (
-                      <Link
-                        key={city}
-                        to={`/category/${c.slug}?city=${encodeURIComponent(city)}`}
-                        className="block px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 hover:text-brand"
-                      >
-                        {city}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
+            {inline.map((c) => navLink(`/category/${c.slug}`, activeSlug === c.slug, language === 'hi' && c.nameHindi ? c.nameHindi : c.name))}
             {more.length > 0 && (
               <div className="relative" ref={moreRef}>
                 <button onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen} className="px-3 py-3 text-[0.95rem] font-medium text-stone-700 hover:text-brand flex items-center gap-1">
@@ -262,6 +235,42 @@ export default function Header() {
         </Container>
       </nav>
 
+      {/* Horizontal Cities Sub-bar (appears when a state category is clicked) */}
+      {showCityBar && (
+        <div className="bg-stone-50 border-b border-stone-200">
+          <Container>
+            <div className="flex items-center gap-2 overflow-x-auto py-2 scrollbar-none">
+              <Link
+                to={`/category/${activeCat.slug}`}
+                className={`px-3 py-1 text-xs font-bold uppercase tracking-wide whitespace-nowrap rounded-sm border transition-colors ${
+                  !activeCity
+                    ? 'bg-brand text-white border-brand'
+                    : 'bg-white text-stone-700 border-stone-300 hover:border-brand hover:text-brand'
+                }`}
+              >
+                All {language === 'hi' && activeCat.nameHindi ? activeCat.nameHindi : activeCat.name}
+              </Link>
+              {activeCat.cities.map((city) => {
+                const isSelected = activeCity.toLowerCase() === city.toLowerCase();
+                return (
+                  <Link
+                    key={city}
+                    to={`/category/${activeCat.slug}?city=${encodeURIComponent(city)}`}
+                    className={`px-3 py-1 text-xs font-semibold whitespace-nowrap rounded-sm border transition-colors ${
+                      isSelected
+                        ? 'bg-brand text-white border-brand'
+                        : 'bg-white text-stone-700 border-stone-200 hover:border-brand hover:text-brand'
+                    }`}
+                  >
+                    {city}
+                  </Link>
+                );
+              })}
+            </div>
+          </Container>
+        </div>
+      )}
+
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-[70] fade-in">
@@ -278,7 +287,7 @@ export default function Header() {
                   <Link to={`/category/${c.slug}`} className={`block px-5 py-3 text-base font-semibold ${activeSlug === c.slug ? 'text-brand' : 'text-stone-800'}`}>
                     {language === 'hi' && c.nameHindi ? c.nameHindi : c.name}
                   </Link>
-                  {Array.isArray(c.cities) && c.cities.length > 0 && (
+                  {activeSlug === c.slug && Array.isArray(c.cities) && c.cities.length > 0 && (
                     <div className="bg-stone-50/70 px-5 pb-2.5 flex flex-wrap gap-1.5">
                       {c.cities.map((city) => (
                         <Link
