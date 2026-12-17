@@ -5,7 +5,7 @@ import { Link, navigate, useLocation, matchPath } from '../lib/router';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import { Container } from './ui';
-import LiveNews from './LiveNews';
+import LiveDeskTicker from './LiveDeskTicker';
 import SocialLinks from './SocialLinks';
 import { isStaff } from '../lib/format';
 
@@ -129,9 +129,25 @@ export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [weather, setWeather] = useState({ bbsr: '--', delhi: '--' });
   const moreRef = useRef();
   useOutside(moreRef, () => setMoreOpen(false));
   const visible = useVisibleCount();
+
+  // Live Weather Fetch (Open-Meteo - Free, No API Key)
+  useEffect(() => {
+    Promise.all([
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=20.2961&longitude=85.8245&current=temperature_2m').then((r) => r.json()),
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.2090&current=temperature_2m').then((r) => r.json()),
+    ])
+      .then(([bbsr, delhi]) => {
+        setWeather({
+          bbsr: `${Math.round(bbsr?.current?.temperature_2m ?? 0)}°C`,
+          delhi: `${Math.round(delhi?.current?.temperature_2m ?? 0)}°C`,
+        });
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => { setMobileOpen(false); setMoreOpen(false); }, [path, search]);
   useEffect(() => {
@@ -173,7 +189,13 @@ export default function Header() {
           <div className="flex items-center gap-1 sm:gap-3 min-w-0">
             <button onClick={() => setMobileOpen(true)} aria-label="Open menu" className="p-2 -ml-2 text-ink hover:text-brand"><Menu className="w-6 h-6" /></button>
             <button onClick={() => setSearchOpen(true)} aria-label="Search" className="p-1.5 sm:p-2 text-ink hover:text-brand"><Search className="w-5 h-5" /></button>
-            <span className="hidden md:block text-sm text-stone-600 whitespace-nowrap">{today}</span>
+            <div className="hidden md:flex items-center gap-2 text-xs text-stone-600 whitespace-nowrap">
+              <span>{today}</span>
+              <span className="text-stone-300">|</span>
+              <span className="font-medium text-stone-700">
+                BBSR {weather.bbsr} · Delhi {weather.delhi}
+              </span>
+            </div>
             <div className="hidden sm:block"><LanguageToggle /></div>
           </div>
 
@@ -194,12 +216,12 @@ export default function Header() {
             )}
             <SocialLinks className="hidden lg:flex" />
             <span className="hidden sm:block w-px h-6 bg-stone-300 mx-1" aria-hidden="true" />
-            {/* E-Paper button right in front of Sign In / User menu */}
+            {/* Chhota E-Paper button */}
             <Link
               to="/epaper"
-              className="inline-flex items-center gap-1.5 border border-ink hover:bg-ink hover:text-white text-ink text-xs font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-sm transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1 border border-ink hover:bg-ink hover:text-white text-ink text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-sm transition-colors whitespace-nowrap"
             >
-              <Newspaper className="w-3.5 h-3.5" />
+              <Newspaper className="w-3 h-3" />
               <span>{language === 'hi' ? 'ई-पेपर' : 'E-Paper'}</span>
             </Link>
             <UserMenu />
@@ -215,7 +237,8 @@ export default function Header() {
         </div>
       </nav>
 
-      <LiveNews />
+      {/* Live Desk Ticker (Only Gold & Silver, No Crypto) */}
+      <LiveDeskTicker />
 
       {/* Desktop Sections Bar */}
       <nav aria-label="Sections" className="hidden lg:block sticky top-0 z-40 bg-white border-b border-stone-300">
