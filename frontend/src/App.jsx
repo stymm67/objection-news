@@ -4,7 +4,6 @@ import { AuthProvider } from './context/AuthContext';
 import { SiteProvider, useSite } from './context/SiteContext';
 import { useLocation, useQuery, matchPath, Link } from './lib/router';
 import Header from './components/Header';
-import MarketTicker from './components/MarketTicker';
 import Footer from './components/Footer';
 import AuthModal from './components/AuthModal';
 import { Toast, Container, EmptyState } from './components/ui';
@@ -63,7 +62,6 @@ function PublicSite({ path, search }) {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-      <MarketTicker />
       <main className="flex-1">{page}</main>
       <Footer />
     </div>
