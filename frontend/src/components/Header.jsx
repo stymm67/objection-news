@@ -129,24 +129,35 @@ export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [weather, setWeather] = useState({ bbsr: '--', delhi: '--' });
+  const [weather, setWeather] = useState({ city: 'BBSR', temp: '--' });
   const moreRef = useRef();
   useOutside(moreRef, () => setMoreOpen(false));
   const visible = useVisibleCount();
 
-  // Live Weather Fetch (Open-Meteo - Free, No API Key)
+  // Location-based Live Weather (Open-Meteo + BigDataCloud Reverse Geocoding - Free, No API Key)
   useEffect(() => {
-    Promise.all([
-      fetch('https://api.open-meteo.com/v1/forecast?latitude=20.2961&longitude=85.8245&current=temperature_2m').then((r) => r.json()),
-      fetch('https://api.open-meteo.com/v1/forecast?latitude=28.6139&longitude=77.2090&current=temperature_2m').then((r) => r.json()),
-    ])
-      .then(([bbsr, delhi]) => {
-        setWeather({
-          bbsr: `${Math.round(bbsr?.current?.temperature_2m ?? 0)}°C`,
-          delhi: `${Math.round(delhi?.current?.temperature_2m ?? 0)}°C`,
-        });
-      })
-      .catch(() => {});
+    const fetchWeatherByCoords = async (lat, lon, fallbackCity = '') => {
+      try {
+        const [wRes, geoRes] = await Promise.all([
+          fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m`).then((r) => r.json()),
+          fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`).then((r) => r.json()),
+        ]);
+        const cityName = geoRes.city || geoRes.locality || fallbackCity || 'Your City';
+        const tempVal = `${Math.round(wRes?.current?.temperature_2m ?? 0)}°C`;
+        setWeather({ city: cityName, temp: tempVal });
+      } catch {
+        setWeather({ city: fallbackCity || 'BBSR', temp: '--' });
+      }
+    };
+
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => fetchWeatherByCoords(pos.coords.latitude, pos.coords.longitude),
+        () => fetchWeatherByCoords(20.2961, 85.8245, 'BBSR')
+      );
+    } else {
+      fetchWeatherByCoords(20.2961, 85.8245, 'BBSR');
+    }
   }, []);
 
   useEffect(() => { setMobileOpen(false); setMoreOpen(false); }, [path, search]);
@@ -193,7 +204,7 @@ export default function Header() {
               <span>{today}</span>
               <span className="text-stone-300">|</span>
               <span className="font-medium text-stone-700">
-                BBSR {weather.bbsr} · Delhi {weather.delhi}
+                {weather.city} {weather.temp}
               </span>
             </div>
             <div className="hidden sm:block"><LanguageToggle /></div>
@@ -237,7 +248,7 @@ export default function Header() {
         </div>
       </nav>
 
-      {/* Live Desk Ticker (Only Gold & Silver, No Crypto) */}
+      {/* Single Live Desk Ticker (Only Gold & Silver, No Crypto) */}
       <LiveDeskTicker />
 
       {/* Desktop Sections Bar */}

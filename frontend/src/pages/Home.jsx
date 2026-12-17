@@ -1,45 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { TrendingUp, TrendingDown, Mail } from 'lucide-react';
+import { Mail } from 'lucide-react';
 import api from '../api/client';
 import { navigate } from '../lib/router';
 import { useSite } from '../context/SiteContext';
 import { Container, Spinner, SectionHeading, EmptyState } from '../components/ui';
 import { LeadCard, StoryCard, RowCard, RankRow, BulletLink, VideoTile, TextStory, TintCard } from '../components/ArticleCards';
 import { errMsg } from '../lib/format';
-
-// Indicative figures shown as a static snapshot (no live market feed is connected).
-const MARKETS = [
-  { name: 'BSE Sensex', value: '81,942.30', change: '+0.40%', up: true },
-  { name: 'Nifty 50', value: '24,886.15', change: '+0.40%', up: true },
-  { name: 'Nifty Bank', value: '52,340.80', change: '-0.21%', up: false },
-  { name: 'Gold (10 g)', value: '₹78,450', change: '+0.36%', up: true },
-  { name: 'USD / INR', value: '₹84.42', change: '-0.05%', up: true },
-  { name: 'East Coal Index', value: '3,840.10', change: '+1.11%', up: true }
-];
-
-function MarketsCard() {
-  return (
-    <section aria-label="Market snapshot" className="border border-stone-200 bg-white">
-      <div className="px-4 py-3 border-b border-stone-200 flex items-center justify-between">
-        <h3 className="font-serif font-bold text-lg">Markets</h3>
-        <span className="text-xs text-stone-500">Indicative, delayed</span>
-      </div>
-      <ul className="divide-y divide-stone-100">
-        {MARKETS.map((m) => (
-          <li key={m.name} className="flex items-center justify-between px-4 py-2.5 text-sm">
-            <span className="font-semibold text-stone-700">{m.name}</span>
-            <span className="flex items-center gap-3 tabular-nums">
-              <span className="font-bold text-ink">{m.value}</span>
-              <span className={`flex items-center gap-0.5 font-semibold w-[4.6rem] justify-end ${m.up ? 'text-emerald-700' : 'text-rose-700'}`}>
-                {m.up ? <TrendingUp className="w-3.5 h-3.5" /> : <TrendingDown className="w-3.5 h-3.5" />}{m.change}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 function Newsletter() {
   const { showToast } = useSite();
@@ -117,7 +83,6 @@ export default function Home() {
   return (
     <>
       <Container className="py-6 lg:py-8">
-        {/* Front page in four columns (Mint style): lead | stories | spotlight | recommended */}
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-x-8 gap-y-10">
           <div className="xl:col-span-3">
             <LeadCard a={lead} />
@@ -136,7 +101,6 @@ export default function Home() {
           )}
 
           <aside className="md:col-span-2 xl:col-span-4 space-y-8" aria-label="Recommended">
-            <MarketsCard />
             <section>
               <h2 className="font-serif font-semibold uppercase tracking-wide text-[1.7rem] border-t border-stone-300 pt-4 mb-4">Recommended for you</h2>
               <StoryCard a={recommended[0]} />
@@ -162,7 +126,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* One block per section; sections come from the categories managed in the dashboard */}
       <Container className="py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-9 gap-y-10">
           {sections.map(({ cat, items }) => (
