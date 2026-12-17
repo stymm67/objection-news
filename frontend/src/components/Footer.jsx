@@ -41,16 +41,13 @@ export default function Footer() {
             </ul>
           </div>
         </div>
-        <div className="border-t border-stone-800 pt-6 text-xs text-stone-500">© {new Date().getFullYear()} Objection News Network. All rights reserved.</div>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
-        <span>© 2026 Objection News. All rights reserved.</span>
-        <div className="flex items-center gap-4">
-          <Link to="/terms" className="hover:text-white">Terms & Conditions</Link>
-          <a href="mailto:rohitkr707054@gmail.com" className="hover:text-white">
-            Contact: rohitkr707054@gmail.com
-          </a>
+        <div className="border-t border-stone-800 pt-6 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
+          <span>© {new Date().getFullYear()} Objection News. All rights reserved.</span>
+          <div className="flex items-center gap-4">
+            <Link to="/terms" className="hover:text-white">Terms &amp; Conditions</Link>
+            <Link to="/contact" className="hover:text-white">Contact Us</Link>
+          </div>
         </div>
-      </div>
       </Container>
     </footer>
   );
