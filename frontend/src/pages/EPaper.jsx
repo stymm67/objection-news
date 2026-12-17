@@ -1,28 +1,42 @@
 import React, { useEffect, useState } from 'react';
-import { Lock, Newspaper, CheckCircle2, ExternalLink, X } from 'lucide-react';
+import { Lock, Newspaper, CheckCircle2, ExternalLink, X, Copy, Check, Clock, Smartphone } from 'lucide-react';
 import api from '../api/client';
 import { Container, Spinner, EmptyState } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
-import { isStaff } from '../lib/format';
+import { isStaff, errMsg } from '../lib/format';
+
+const UPI_ID = 'objectionnews@axl';
+const PAYEE_NAME = 'Mr. Satyam Gupta';
+const AMOUNT = '99';
+
+const upiLink = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${AMOUNT}&cu=INR&tn=${encodeURIComponent('Objection News E-Paper')}`;
+const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiLink)}`;
 
 export default function EPaper() {
   const { user } = useAuth();
-  const { setAuthModal } = useSite();
+  const { setAuthModal, showToast } = useSite();
   const [items, setItems] = useState([]);
   const [unlocked, setUnlocked] = useState(false);
+  const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [payModal, setPayModal] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [utr, setUtr] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
+  const load = () => {
     api.get('/epapers')
       .then(({ data }) => {
         setItems(data.data || []);
         setUnlocked(!!data.unlocked || isStaff(user));
+        setPending(!!data.pending);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [user]);
+  };
+
+  useEffect(() => { load(); }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSubscribe = () => {
     if (!user) {
@@ -30,6 +44,33 @@ export default function EPaper() {
       return;
     }
     setPayModal(true);
+  };
+
+  const copyUpi = () => {
+    navigator.clipboard?.writeText(UPI_ID);
+    setCopied(true);
+    showToast('UPI ID copied');
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const submitUtr = async (e) => {
+    e.preventDefault();
+    if (utr.trim().length < 8) {
+      showToast('Enter a valid UTR / Reference number', 'error');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await api.post('/epapers/subscribe-upi', { utrNumber: utr.trim() });
+      showToast('Payment submitted for verification!');
+      setUtr('');
+      setPayModal(false);
+      setPending(true);
+    } catch (err) {
+      showToast(errMsg(err, 'Could not submit payment'), 'error');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (loading) return <Container><Spinner label="Loading E-Paper…" /></Container>;
@@ -53,6 +94,11 @@ export default function EPaper() {
             <CheckCircle2 className="w-4 h-4" />
             {isStaff(user) ? 'Staff Access Unlocked' : 'Subscribed (₹99/mo)'}
           </div>
+        ) : pending ? (
+          <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/40 text-amber-200 px-4 py-2.5 rounded-sm text-sm font-bold whitespace-nowrap">
+            <Clock className="w-4 h-4" />
+            Payment Verification Pending
+          </div>
         ) : (
           <div className="bg-white text-ink p-4 rounded-sm shrink-0 text-center min-w-[14rem]">
             <div className="text-xs font-bold uppercase tracking-wider text-stone-500">Monthly Plan</div>
@@ -61,7 +107,7 @@ export default function EPaper() {
               onClick={handleSubscribe}
               className="mt-3 w-full bg-brand hover:bg-brand-dark text-white text-sm font-bold py-2.5 px-4 rounded-sm transition-colors"
             >
-              Subscribe Now
+              Pay via UPI
             </button>
           </div>
         )}
@@ -105,6 +151,10 @@ export default function EPaper() {
                     >
                       Read E-Paper <ExternalLink className="w-4 h-4" />
                     </a>
+                  ) : pending ? (
+                    <div className="w-full text-center text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 py-2 rounded-sm">
+                      Waiting for admin approval
+                    </div>
                   ) : (
                     <button
                       onClick={handleSubscribe}
@@ -120,34 +170,60 @@ export default function EPaper() {
         </div>
       )}
 
-      {/* Placeholder Payment Modal (ready to hook up Razorpay later) */}
+      {/* UPI Payment Modal */}
       {payModal && (
         <div className="fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-4 fade-in" onClick={() => setPayModal(false)}>
-          <div className="bg-white rounded-sm shadow-2xl max-w-md w-full p-6 relative" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-sm shadow-2xl max-w-md w-full p-6 relative max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <button onClick={() => setPayModal(false)} aria-label="Close" className="absolute top-4 right-4 text-stone-400 hover:text-ink">
               <X className="w-5 h-5" />
             </button>
-            <h3 className="font-serif text-2xl font-bold text-ink">E-Paper Subscription</h3>
-            <p className="text-sm text-stone-600 mt-1">Unlimited access to all daily E-Paper editions for 30 days.</p>
 
-            <div className="mt-4 p-4 bg-stone-50 border border-stone-200 rounded-sm flex items-center justify-between">
-              <div>
-                <div className="font-bold text-ink">Monthly Plan</div>
-                <div className="text-xs text-stone-500">All editions included</div>
+            <h3 className="font-serif text-2xl font-bold text-ink">Pay ₹99 via UPI</h3>
+            <p className="text-xs text-stone-500 mt-0.5">To: <span className="font-semibold text-stone-700">{PAYEE_NAME}</span> · 30 days access</p>
+
+            {/* Auto-generated QR Code */}
+            <div className="mt-4 flex flex-col items-center bg-stone-50 border border-stone-200 rounded-sm p-4">
+              <img src={qrUrl} alt="UPI QR Code for ₹99" className="w-44 h-44 bg-white p-2 border border-stone-200 rounded-sm" />
+              <div className="mt-3 flex items-center gap-2 bg-white border border-stone-300 px-3 py-1.5 rounded-sm w-full justify-between">
+                <span className="text-sm font-mono font-bold text-ink truncate">{UPI_ID}</span>
+                <button type="button" onClick={copyUpi} className="inline-flex items-center gap-1 text-xs font-bold text-brand hover:underline shrink-0">
+                  {copied ? <><Check className="w-3.5 h-3.5" /> Copied</> : <><Copy className="w-3.5 h-3.5" /> Copy</>}
+                </button>
               </div>
-              <div className="text-2xl font-black text-brand">₹99</div>
+              <a
+                href={upiLink}
+                className="mt-3 w-full sm:hidden inline-flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold py-2 rounded-sm"
+              >
+                <Smartphone className="w-4 h-4" /> Open UPI App (₹99)
+              </a>
             </div>
 
-            <div className="mt-4 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-sm p-3">
-              Online payment gateway (Razorpay) will be enabled here shortly.
-            </div>
-
-            <button
-              onClick={() => setPayModal(false)}
-              className="mt-5 w-full bg-ink hover:bg-brand text-white text-sm font-bold py-2.5 rounded-sm transition-colors"
-            >
-              Got it
-            </button>
+            {/* UTR Submission Form */}
+            <form onSubmit={submitUtr} className="mt-4 space-y-3">
+              <div>
+                <label htmlFor="utr-input" className="block text-xs font-bold uppercase tracking-wide text-stone-600 mb-1">
+                  Enter 12-digit UTR / Reference No.
+                </label>
+                <input
+                  id="utr-input"
+                  required
+                  value={utr}
+                  onChange={(e) => setUtr(e.target.value)}
+                  placeholder="e.g. 435198273645"
+                  className="w-full border border-stone-300 rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-brand"
+                />
+                <p className="text-[11px] text-stone-500 mt-1">
+                  After paying ₹99, paste the UTR/Transaction ID from PhonePe, GPay, or Paytm above.
+                </p>
+              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full bg-ink hover:bg-brand text-white text-sm font-bold py-2.5 rounded-sm transition-colors disabled:opacity-50"
+              >
+                {submitting ? 'Submitting…' : 'Submit Payment for Approval'}
+              </button>
+            </form>
           </div>
         </div>
       )}

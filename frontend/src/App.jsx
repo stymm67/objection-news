@@ -11,6 +11,7 @@ import { Toast, Container, EmptyState } from './components/ui';
 import Home from './pages/Home';
 import Listing from './pages/Listing';
 import Article from './pages/Article';
+import EPaper from './pages/EPaper';
 import { Saved, Profile } from './pages/Account';
 import ResetPassword from './pages/ResetPassword';
 import AdminApp from './admin/AdminApp';
@@ -48,6 +49,7 @@ function PublicSite({ path, search }) {
   let page;
   let m;
   if (path === '/') page = <Home />;
+  else if (path === '/epaper') page = <EPaper />;
   else if ((m = matchPath('/category/:slug', path))) page = <CategoryPage slug={m.slug} search={search} />;
   else if ((m = matchPath('/article/:slug', path))) page = <Article slug={m.slug} />;
   else if (path === '/search') {

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Newspaper, FolderTree, Radio, Image as ImageIcon, LogOut, Menu, X, ExternalLink, Loader2, Users as UsersIcon } from 'lucide-react';
+import { LayoutDashboard, Newspaper, FolderTree, Radio, Image as ImageIcon, LogOut, Menu, X, ExternalLink, Loader2, Users as UsersIcon, FileText } from 'lucide-react';
 import { Link, navigate, useLocation, matchPath } from '../lib/router';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
@@ -12,6 +12,7 @@ import Categories from './Categories';
 import Live from './Live';
 import Media from './Media';
 import Users from './Users';
+import EPapers from './EPapers';
 
 function AdminLogin() {
   const { login, logout, user } = useAuth();
@@ -51,6 +52,7 @@ function AdminLogin() {
 const NAV = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, exact: true },
   { to: '/admin/articles', label: 'Articles', icon: Newspaper },
+  { to: '/admin/epaper', label: 'E-Paper', icon: FileText },
   { to: '/admin/categories', label: 'Categories & Cities', icon: FolderTree },
   { to: '/admin/live', label: 'Live and breaking', icon: Radio, superOnly: true },
   { to: '/admin/media', label: 'Media', icon: ImageIcon },
@@ -75,6 +77,7 @@ export default function AdminApp() {
   else if (sub === '/articles') page = <Articles />;
   else if (sub === '/articles/new') page = <ArticleForm key="new" />;
   else if (edit) page = <ArticleForm key={edit.id} id={edit.id} />;
+  else if (sub === '/epaper') page = <EPapers />;
   else if (sub === '/categories') page = <Categories />;
   else if (sub === '/live' && isSuper(user)) page = <Live />;
   else if (sub === '/media') page = <Media />;

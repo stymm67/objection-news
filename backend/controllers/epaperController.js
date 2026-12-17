@@ -14,11 +14,12 @@ const format = (e) => ({
   createdAt: e.created_at
 });
 
-const hasActiveSubscription = async (user) => {
-  if (!user) return false;
-  if (STAFF_ROLES.includes(user.role)) return true;
+const getUserSubscriptionStatus = async (user) => {
+  if (!user) return { unlocked: false, pending: false };
+  if (STAFF_ROLES.includes(user.role)) return { unlocked: true, pending: false };
   const now = new Date().toISOString();
-  const { data } = await supabase
+
+  const { data: active } = await supabase
     .from('epaper_subscriptions')
     .select('id')
     .eq('user_id', user.id)
@@ -26,7 +27,18 @@ const hasActiveSubscription = async (user) => {
     .gt('expires_at', now)
     .limit(1)
     .maybeSingle();
-  return !!data;
+
+  if (active) return { unlocked: true, pending: false };
+
+  const { data: pending } = await supabase
+    .from('epaper_subscriptions')
+    .select('id')
+    .eq('user_id', user.id)
+    .eq('status', 'pending')
+    .limit(1)
+    .maybeSingle();
+
+  return { unlocked: false, pending: !!pending };
 };
 
 // Public: list editions (hides pdfUrl if user doesn't have an active ₹99/month subscription)
@@ -39,10 +51,11 @@ export const getEpapers = asyncHandler(async (req, res) => {
     .order('created_at', { ascending: false });
   if (error) throw error;
 
-  const unlocked = await hasActiveSubscription(req.user);
+  const { unlocked, pending } = await getUserSubscriptionStatus(req.user);
   res.json({
     success: true,
     unlocked,
+    pending,
     priceInr: 99,
     data: (data || []).map((e) => {
       const item = format(e);
@@ -52,7 +65,85 @@ export const getEpapers = asyncHandler(async (req, res) => {
   });
 });
 
-// Staff (Admin + SuperAdmin): full list
+// Logged-in user: submit 12-digit UTR number after paying ₹99 via UPI
+export const submitUpiPayment = asyncHandler(async (req, res) => {
+  const utr = String(req.body.utrNumber || '').trim();
+  if (!utr || utr.length < 8) {
+    throw httpError(400, 'Please enter a valid UPI UTR / Reference number.');
+  }
+
+  const { data: existingPending } = await supabase
+    .from('epaper_subscriptions')
+    .select('id')
+    .eq('user_id', req.user.id)
+    .eq('status', 'pending')
+    .limit(1)
+    .maybeSingle();
+
+  if (existingPending) {
+    throw httpError(409, 'You already have a payment pending verification. Please wait for approval.');
+  }
+
+  const { data, error } = await supabase
+    .from('epaper_subscriptions')
+    .insert([{
+      user_id: req.user.id,
+      user_email: req.user.email || '',
+      user_name: req.user.name || '',
+      utr_number: utr,
+      plan_name: 'Monthly E-Paper',
+      price_inr: 99,
+      status: 'pending'
+    }])
+    .select()
+    .single();
+  if (error) throw error;
+
+  res.status(201).json({
+    success: true,
+    message: 'Payment submitted! Once verified, your E-Paper access will unlock for 30 days.',
+    data
+  });
+});
+
+// Staff: list all UPI subscription requests
+export const getEpaperSubscriptionsAdmin = asyncHandler(async (req, res) => {
+  const { data, error } = await supabase
+    .from('epaper_subscriptions')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  res.json({ success: true, data: data || [] });
+});
+
+// Staff: approve or reject a UPI subscription request
+export const updateEpaperSubscriptionAdmin = asyncHandler(async (req, res) => {
+  const action = String(req.body.status || '').toLowerCase();
+  if (!['active', 'rejected'].includes(action)) {
+    throw httpError(400, 'Status must be "active" or "rejected".');
+  }
+
+  const payload = { status: action };
+  if (action === 'active') {
+    const now = new Date();
+    const expires = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    payload.starts_at = now.toISOString();
+    payload.expires_at = expires.toISOString();
+  }
+
+  const { data, error } = await supabase
+    .from('epaper_subscriptions')
+    .update(payload)
+    .eq('id', req.params.id)
+    .select()
+    .single();
+  if (error) throw error;
+
+  await logActivity(req, action === 'active' ? 'approved' : 'rejected', 'epaper_subscription', data.user_email || data.utr_number);
+  res.json({ success: true, data });
+});
+
+// Staff (Admin + SuperAdmin): full list of editions
 export const getEpapersAdmin = asyncHandler(async (req, res) => {
   const { data, error } = await supabase
     .from('epapers')

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Plus, Trash2, ExternalLink, FileText } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, FileText, Check, X } from 'lucide-react';
 import api from '../api/client';
 import { Card, PageHeader, Btn, Label, inputCls, Notice, Switch } from './ui';
 import { Spinner } from '../components/ui';
@@ -18,6 +18,7 @@ const EMPTY = {
 export default function EPapers() {
   const { showToast } = useSite();
   const [rows, setRows] = useState([]);
+  const [subs, setSubs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ ...EMPTY });
@@ -25,8 +26,12 @@ export default function EPapers() {
 
   const load = useCallback(async () => {
     try {
-      const { data } = await api.get('/admin/epapers');
-      setRows(data.data || []);
+      const [epRes, subRes] = await Promise.all([
+        api.get('/admin/epapers'),
+        api.get('/admin/epapers/subscriptions')
+      ]);
+      setRows(epRes.data.data || []);
+      setSubs(subRes.data.data || []);
       setError('');
     } catch (e) {
       setError(errMsg(e));
@@ -74,12 +79,72 @@ export default function EPapers() {
     }
   };
 
-  if (loading) return <Spinner label="Loading E-Paper editions…" />;
+  const updateSub = async (id, status) => {
+    try {
+      await api.put(`/admin/epapers/subscriptions/${id}`, { status });
+      showToast(status === 'active' ? 'Subscription approved (30 days)' : 'Payment rejected');
+      await load();
+    } catch (err) {
+      showToast(errMsg(err), 'error');
+    }
+  };
+
+  if (loading) return <Spinner label="Loading E-Paper desk…" />;
 
   return (
     <>
-      <PageHeader title="E-Paper Desk" subtitle="Upload daily E-Paper editions. Readers can subscribe for ₹99/month to read them." />
+      <PageHeader title="E-Paper Desk" subtitle="Upload daily E-Paper editions and approve ₹99/month UPI subscriptions." />
       {error && <div className="mb-4"><Notice>{error}</Notice></div>}
+
+      {/* Pending & Recent UPI Subscriptions */}
+      <Card title="UPI Subscription Requests (₹99/month)" className="mb-6" pad={false}>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm text-left">
+            <thead className="bg-stone-50 text-stone-500 text-xs font-bold border-b border-stone-200">
+              <tr>
+                <th className="py-2.5 px-4">Reader</th>
+                <th className="py-2.5 px-4">UTR / Ref No.</th>
+                <th className="py-2.5 px-4">Status</th>
+                <th className="py-2.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {subs.length === 0 ? (
+                <tr><td colSpan={4} className="py-6 text-center text-stone-400">No UPI payment requests yet.</td></tr>
+              ) : subs.map((s) => (
+                <tr key={s.id} className="hover:bg-stone-50">
+                  <td className="py-3 px-4">
+                    <div className="font-semibold text-ink">{s.user_name || 'Reader'}</div>
+                    <div className="text-xs text-stone-500">{s.user_email}</div>
+                  </td>
+                  <td className="py-3 px-4 font-mono text-xs font-bold">{s.utr_number || '—'}</td>
+                  <td className="py-3 px-4">
+                    <span className={`inline-block text-[11px] font-bold uppercase px-2 py-0.5 rounded-sm ${
+                      s.status === 'active' ? 'bg-emerald-100 text-emerald-800'
+                      : s.status === 'rejected' ? 'bg-rose-100 text-rose-800'
+                      : 'bg-amber-100 text-amber-800'
+                    }`}>
+                      {s.status}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-right">
+                    {s.status === 'pending' && (
+                      <div className="inline-flex gap-1">
+                        <button onClick={() => updateSub(s.id, 'active')} title="Approve" className="inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-2.5 py-1 rounded-sm">
+                          <Check className="w-3.5 h-3.5" /> Approve
+                        </button>
+                        <button onClick={() => updateSub(s.id, 'rejected')} title="Reject" className="inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-2.5 py-1 rounded-sm">
+                          <X className="w-3.5 h-3.5" /> Reject
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
 
       <Card title="Add new E-Paper edition" className="mb-6">
         <form onSubmit={create} className="grid grid-cols-1 md:grid-cols-2 gap-4">

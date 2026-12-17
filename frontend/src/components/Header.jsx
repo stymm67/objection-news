@@ -1,6 +1,6 @@
 // frontend/src/components/Header.jsx
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Search, Menu, X, LogOut, User as UserIcon, Bookmark, LayoutDashboard, ChevronDown, Plus, Image as ImageIcon } from 'lucide-react';
+import { Search, Menu, X, LogOut, User as UserIcon, Bookmark, LayoutDashboard, ChevronDown, Plus, Image as ImageIcon, Newspaper } from 'lucide-react';
 import { Link, navigate, useLocation, matchPath } from '../lib/router';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
@@ -73,6 +73,7 @@ function UserMenu() {
             <div className="text-[10px] font-bold uppercase tracking-wider text-brand mt-0.5">{user.role}</div>
           </div>
           {isStaff(user) && <MenuItem icon={Plus} onClick={() => go('/admin/articles')}>Upload / Manage news</MenuItem>}
+          {isStaff(user) && <MenuItem icon={Newspaper} onClick={() => go('/admin/epaper')}>Manage E-Paper</MenuItem>}
           {isStaff(user) && <MenuItem icon={ImageIcon} onClick={() => go('/admin/media')}>Upload photos & media</MenuItem>}
           {isStaff(user) && <MenuItem icon={LayoutDashboard} onClick={() => go('/admin')}>Admin dashboard</MenuItem>}
           <MenuItem icon={UserIcon} onClick={() => go('/profile')}>My profile</MenuItem>
@@ -144,7 +145,6 @@ export default function Header() {
   const activeSlug = matchPath('/category/:slug', path)?.slug;
   const activeCity = new URLSearchParams(search || '').get('city') || '';
 
-  // Find active category to show its cities horizontally below the navbar
   const activeCat = useMemo(() => categories.find((c) => c.slug === activeSlug), [categories, activeSlug]);
   const showCityBar = activeCat && Array.isArray(activeCat.cities) && activeCat.cities.length > 0;
 
@@ -194,6 +194,14 @@ export default function Header() {
             )}
             <SocialLinks className="hidden lg:flex" />
             <span className="hidden sm:block w-px h-6 bg-stone-300 mx-1" aria-hidden="true" />
+            {/* E-Paper button right in front of Sign In / User menu */}
+            <Link
+              to="/epaper"
+              className="inline-flex items-center gap-1.5 border border-ink hover:bg-ink hover:text-white text-ink text-xs font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-sm transition-colors whitespace-nowrap"
+            >
+              <Newspaper className="w-3.5 h-3.5" />
+              <span>{language === 'hi' ? 'ई-पेपर' : 'E-Paper'}</span>
+            </Link>
             <UserMenu />
           </div>
         </Container>
@@ -203,19 +211,17 @@ export default function Header() {
       <nav aria-label="Mobile Sections" className="lg:hidden overflow-x-auto border-y border-stone-200 bg-white scrollbar-none">
         <div className="flex items-center px-2">
           {navLink('/', path === '/', language === 'hi' ? 'मुख्य पृष्ठ' : 'Home')}
-          {navLink('/epaper', path === '/epaper', language === 'hi' ? 'ई-पेपर' : 'E-Paper')}
           {navCats.map((c) => navLink(`/category/${c.slug}`, activeSlug === c.slug, language === 'hi' && c.nameHindi ? c.nameHindi : c.name))}
         </div>
       </nav>
 
       <LiveNews />
 
-      {/* Desktop Sections Bar (NO vertical hover dropdown) */}
+      {/* Desktop Sections Bar */}
       <nav aria-label="Sections" className="hidden lg:block sticky top-0 z-40 bg-white border-b border-stone-300">
         <Container>
           <div className="flex items-center">
             {navLink('/', path === '/', language === 'hi' ? 'मुख्य पृष्ठ' : 'Home')}
-            {navLink('/epaper', path === '/epaper', language === 'hi' ? 'ई-पेपर' : 'E-Paper')}
             {inline.map((c) => navLink(`/category/${c.slug}`, activeSlug === c.slug, language === 'hi' && c.nameHindi ? c.nameHindi : c.name))}
             {more.length > 0 && (
               <div className="relative" ref={moreRef}>
@@ -237,7 +243,7 @@ export default function Header() {
         </Container>
       </nav>
 
-      {/* Horizontal Cities Sub-bar (appears when a state category is clicked) */}
+      {/* Horizontal Cities Sub-bar */}
       {showCityBar && (
         <div className="bg-stone-50 border-b border-stone-200">
           <Container>
@@ -317,7 +323,7 @@ export default function Header() {
                     {isStaff(user) && (
                       <>
                         <Link to="/admin/articles" className="text-center text-sm font-bold bg-brand text-white rounded-sm py-2">+ Upload News</Link>
-                        <Link to="/admin/media" className="text-center text-sm font-bold bg-stone-800 text-white rounded-sm py-2">+ Add Media</Link>
+                        <Link to="/admin/epaper" className="text-center text-sm font-bold bg-stone-800 text-white rounded-sm py-2">+ E-Paper</Link>
                         <Link to="/admin" className="col-span-2 text-center text-sm font-bold bg-ink text-white rounded-sm py-2">Admin dashboard</Link>
                       </>
                     )}

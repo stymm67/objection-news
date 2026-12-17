@@ -24,6 +24,10 @@ import { rateLimit } from '../utils/helpers.js';
 import { supabase } from '../config/supabase.js';
 import { getEpapers, getEpapersAdmin, createEpaper, updateEpaper, deleteEpaper } from '../controllers/epaperController.js';
 
+import {
+  getEpapers, getEpapersAdmin, createEpaper, updateEpaper, deleteEpaper,
+  submitUpiPayment, getEpaperSubscriptionsAdmin, updateEpaperSubscriptionAdmin
+} from '../controllers/epaperController.js';
 const router = express.Router();
 // Roles: SuperAdmin = everything · Admin = news, categories/cities & live push · User = view only
 const staff = [protect, authorizeRoles('SuperAdmin', 'Admin')];
@@ -55,6 +59,16 @@ router.get('/admin/epapers', ...staff, getEpapersAdmin);
 router.post('/admin/epapers', ...staff, createEpaper);
 router.put('/admin/epapers/:id', ...staff, updateEpaper);
 router.delete('/admin/epapers/:id', ...staff, deleteEpaper);
+
+// ---- E-Paper (₹99/month UPI subscription) ----
+router.get('/epapers', optionalAuth, getEpapers);
+router.post('/epapers/subscribe-upi', protect, submitUpiPayment);
+router.get('/admin/epapers', ...staff, getEpapersAdmin);
+router.post('/admin/epapers', ...staff, createEpaper);
+router.put('/admin/epapers/:id', ...staff, updateEpaper);
+router.delete('/admin/epapers/:id', ...staff, deleteEpaper);
+router.get('/admin/epapers/subscriptions', ...staff, getEpaperSubscriptionsAdmin);
+router.put('/admin/epapers/subscriptions/:id', ...staff, updateEpaperSubscriptionAdmin);
 // ---- Public Indian States & UTs list (All 28 States + 8 UTs) ----
 router.get('/states', async (req, res) => {
   try {
