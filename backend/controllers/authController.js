@@ -2,21 +2,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
-import nodemailer from 'nodemailer';
 import { supabase } from '../config/supabase.js';
-
-const mailer = nodemailer.createTransport({
-  host: 'smtp.gmail.com',
-  port: 465,
-  secure: true,
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-  connectionTimeout: 10000,
-  greetingTimeout: 10000,
-  socketTimeout: 10000,
-});
 
 const signToken = (user) =>
   jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {
@@ -228,7 +214,7 @@ export const changePassword = async (req, res) => {
   }
 };
 
-// 6. POST /api/auth/forgot-password (Automatic Temporary Password Email)
+// 6. POST /api/auth/forgot-password (Automatic Temporary Password Email via Resend)
 export const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
@@ -250,6 +236,11 @@ export const forgotPassword = async (req, res) => {
       });
     }
 
+    if (!process.env.RESEND_API_KEY) {
+      console.error('RESEND_API_KEY is not configured.');
+      return res.status(500).json({ success: false, message: 'Email service is not configured on the server.' });
+    }
+
     const tempPassword = `Obj@${crypto.randomInt(100000, 999999)}`;
     const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
@@ -262,28 +253,36 @@ export const forgotPassword = async (req, res) => {
       return res.status(500).json({ success: false, message: 'Could not reset password right now.' });
     }
 
-    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      console.error('EMAIL_USER or EMAIL_PASS is not configured.');
-      return res.status(500).json({ success: false, message: 'Email service is not configured on the server.' });
-    }
-
-    await mailer.sendMail({
-      from: `"Objection News" <${process.env.EMAIL_USER}>`,
-      to: user.email,
-      subject: 'Your Temporary Password — Objection News',
-      html: `
-        <div style="font-family: sans-serif; line-height: 1.6; color: #222;">
-          <h2>Password Reset — Objection News</h2>
-          <p>Hi ${user.name || 'Reader'},</p>
-          <p>Your temporary password is:</p>
-          <p style="font-size: 20px; font-weight: bold; letter-spacing: 1px; background: #f4f4f5; padding: 10px 14px; display: inline-block; border-radius: 4px;">
-            ${tempPassword}
-          </p>
-          <p>Please sign in using this temporary password and change it to a new password immediately from your profile.</p>
-          <p>— Team Objection News</p>
-        </div>
-      `,
+    const emailRes = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM || 'Objection News <onboarding@resend.dev>',
+        to: user.email,
+        subject: 'Your Temporary Password — Objection News',
+        html: `
+          <div style="font-family: sans-serif; line-height: 1.6; color: #222;">
+            <h2>Password Reset — Objection News</h2>
+            <p>Hi ${user.name || 'Reader'},</p>
+            <p>Your temporary password is:</p>
+            <p style="font-size: 20px; font-weight: bold; letter-spacing: 1px; background: #f4f4f5; padding: 10px 14px; display: inline-block; border-radius: 4px;">
+              ${tempPassword}
+            </p>
+            <p>Please sign in using this temporary password and change it to a new password immediately from your profile.</p>
+            <p>— Team Objection News</p>
+          </div>
+        `,
+      }),
     });
+
+    if (!emailRes.ok) {
+      const errText = await emailRes.text();
+      console.error('Resend error:', errText);
+      return res.status(500).json({ success: false, message: 'Failed to send reset email.' });
+    }
 
     return res.status(200).json({
       success: true,
