@@ -4,7 +4,8 @@ import {
   getArticles, getArticleById, getAdminArticles, createArticle, updateArticle, deleteArticle, getAdminMetrics
 } from '../controllers/articleController.js';
 import {
-  registerUser, loginUser, getMe, updateMe, changePassword, forgotPassword, resetPassword
+  registerUser, loginUser, getMe, updateMe, changePassword, forgotPassword, resetPassword,
+  getPasswordResetRequests, generateTempPassword
 } from '../controllers/authController.js';
 import { toggleBookmark, getUserBookmarks, subscribeNewsletter } from '../controllers/userFeaturesController.js';
 import {
@@ -108,6 +109,10 @@ router.get('/admin/categories', ...staff, getCategoriesAdmin);
 router.post('/admin/categories', ...staff, createCategory);
 router.put('/admin/categories/:id', ...staff, updateCategory);
 router.delete('/admin/categories/:id', ...staff, deleteCategory);
+
+// ---- Password Reset Requests (Admin generates temporary password) ----
+router.get('/admin/password-reset-requests', ...staff, getPasswordResetRequests);
+router.post('/admin/password-reset-requests/:id/generate', ...staff, generateTempPassword);
 
 // ---- SuperAdmin only: users & activity logs ----
 router.get('/admin/activity', ...superOnly, getActivity);

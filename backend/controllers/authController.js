@@ -1,7 +1,17 @@
 // backend/controllers/authController.js
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
+import nodemailer from 'nodemailer';
 import { supabase } from '../config/supabase.js';
+
+const mailer = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
+});
 
 const signToken = (user) =>
   jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET, {
@@ -18,6 +28,7 @@ const sanitizeUser = (u) => ({
   bio: u.bio || '',
   city: u.city || '',
   avatar: u.avatar || '',
+  must_change_password: Boolean(u.must_change_password),
   created_at: u.created_at,
 });
 
@@ -54,9 +65,10 @@ export const registerUser = async (req, res) => {
         password: hashedPassword,
         role: 'User',
         is_active: true,
+        must_change_password: false,
         city: city ? city.trim() : null,
       })
-      .select('id, name, email, role, is_active, bio, city, avatar, created_at')
+      .select('id, name, email, role, is_active, bio, city, avatar, must_change_password, created_at')
       .single();
 
     if (error) {
@@ -89,7 +101,7 @@ export const loginUser = async (req, res) => {
 
     const { data: user, error } = await supabase
       .from('users')
-      .select('id, name, email, password, role, is_active, bio, city, avatar, created_at')
+      .select('id, name, email, password, role, is_active, bio, city, avatar, must_change_password, created_at')
       .eq('email', email.trim().toLowerCase())
       .maybeSingle();
 
@@ -146,7 +158,7 @@ export const updateMe = async (req, res) => {
       .from('users')
       .update(updates)
       .eq('id', req.user.id)
-      .select('id, name, email, role, is_active, bio, city, avatar, created_at')
+      .select('id, name, email, role, is_active, bio, city, avatar, must_change_password, created_at')
       .single();
 
     if (error) {
@@ -197,7 +209,7 @@ export const changePassword = async (req, res) => {
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     const { error: updateError } = await supabase
       .from('users')
-      .update({ password: hashedPassword })
+      .update({ password: hashedPassword, must_change_password: false })
       .eq('id', req.user.id);
 
     if (updateError) {
@@ -211,7 +223,7 @@ export const changePassword = async (req, res) => {
   }
 };
 
-// 6. POST /api/auth/forgot-password
+// 6. POST /api/auth/forgot-password (Automatic Temporary Password Email)
 export const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
@@ -222,42 +234,63 @@ export const forgotPassword = async (req, res) => {
     const cleanEmail = email.trim().toLowerCase();
     const { data: user } = await supabase
       .from('users')
-      .select('id, email, password, is_active')
+      .select('id, name, email, is_active')
       .eq('email', cleanEmail)
       .maybeSingle();
 
     if (!user || user.is_active === false) {
       return res.status(200).json({
         success: true,
-        message: 'If an account exists with that email, a password reset link has been sent.',
+        message: 'If an account exists with that email, a temporary password has been sent.',
       });
     }
 
-    const resetSecret = `${process.env.JWT_SECRET}:${user.password}`;
-    const resetToken = jwt.sign(
-      { id: user.id, purpose: 'password_reset' },
-      resetSecret,
-      { expiresIn: '15m' }
-    );
+    const tempPassword = `Obj@${crypto.randomInt(100000, 999999)}`;
+    const hashedPassword = await bcrypt.hash(tempPassword, 10);
 
-    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
-    const resetLink = `${frontendUrl}/reset-password?uid=${encodeURIComponent(user.id)}&token=${encodeURIComponent(resetToken)}`;
+    const { error: updateErr } = await supabase
+      .from('users')
+      .update({ password: hashedPassword, must_change_password: true })
+      .eq('id', user.id);
 
-    if (process.env.NODE_ENV !== 'production') {
-      console.log(`[Password Reset Link for ${cleanEmail}]: ${resetLink}`);
+    if (updateErr) {
+      return res.status(500).json({ success: false, message: 'Could not reset password right now.' });
     }
+
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+      console.error('EMAIL_USER or EMAIL_PASS is not configured.');
+      return res.status(500).json({ success: false, message: 'Email service is not configured on the server.' });
+    }
+
+    await mailer.sendMail({
+      from: `"Objection News" <${process.env.EMAIL_USER}>`,
+      to: user.email,
+      subject: 'Your Temporary Password — Objection News',
+      html: `
+        <div style="font-family: sans-serif; line-height: 1.6; color: #222;">
+          <h2>Password Reset — Objection News</h2>
+          <p>Hi ${user.name || 'Reader'},</p>
+          <p>Your temporary password is:</p>
+          <p style="font-size: 20px; font-weight: bold; letter-spacing: 1px; background: #f4f4f5; padding: 10px 14px; display: inline-block; border-radius: 4px;">
+            ${tempPassword}
+          </p>
+          <p>Please sign in using this temporary password and change it to a new password immediately from your profile.</p>
+          <p>— Team Objection News</p>
+        </div>
+      `,
+    });
 
     return res.status(200).json({
       success: true,
-      message: 'If an account exists with that email, a password reset link has been sent.',
+      message: 'A temporary password has been sent to your registered email address.',
     });
   } catch (err) {
     console.error('Forgot password error:', err);
-    return res.status(500).json({ success: false, message: 'Server error while processing reset request.' });
+    return res.status(500).json({ success: false, message: 'Failed to send reset email.' });
   }
 };
 
-// 7. POST /api/auth/reset-password
+// 7. POST /api/auth/reset-password (Kept for backward compatibility)
 export const resetPassword = async (req, res) => {
   try {
     const { uid, token, newPassword, new_password } = req.body;
@@ -290,7 +323,7 @@ export const resetPassword = async (req, res) => {
     const hashedPassword = await bcrypt.hash(passwordToSet, 10);
     const { error: updateError } = await supabase
       .from('users')
-      .update({ password: hashedPassword })
+      .update({ password: hashedPassword, must_change_password: false })
       .eq('id', user.id);
 
     if (updateError) {
@@ -306,5 +339,69 @@ export const resetPassword = async (req, res) => {
       success: false,
       message: 'Reset link has expired or has already been used.',
     });
+  }
+};
+
+// 8. GET /api/admin/password-reset-requests (Admin only)
+export const getPasswordResetRequests = async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('password_reset_requests')
+      .select('id, user_id, email, status, created_at')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
+
+    return res.status(200).json({ success: true, data });
+  } catch (err) {
+    console.error('Get reset requests error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to load reset requests.' });
+  }
+};
+
+// 9. POST /api/admin/password-reset-requests/:id/generate (Admin only)
+export const generateTempPassword = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const { data: requestRow, error: reqErr } = await supabase
+      .from('password_reset_requests')
+      .select('id, user_id, email, status')
+      .eq('id', id)
+      .single();
+
+    if (reqErr || !requestRow) {
+      return res.status(404).json({ success: false, message: 'Reset request not found.' });
+    }
+
+    const tempPassword = `Obj@${crypto.randomInt(100000, 999999)}`;
+    const hashedPassword = await bcrypt.hash(tempPassword, 10);
+
+    const { error: userErr } = await supabase
+      .from('users')
+      .update({ password: hashedPassword, must_change_password: true })
+      .eq('id', requestRow.user_id);
+
+    if (userErr) {
+      return res.status(400).json({ success: false, message: userErr.message });
+    }
+
+    await supabase
+      .from('password_reset_requests')
+      .update({ status: 'completed' })
+      .eq('id', id);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Temporary password generated.',
+      email: requestRow.email,
+      tempPassword,
+    });
+  } catch (err) {
+    console.error('Generate temp password error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to generate temporary password.' });
   }
 };

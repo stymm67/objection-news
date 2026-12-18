@@ -16,6 +16,7 @@ import ResetPassword from './pages/ResetPassword';
 import AdminApp from './admin/AdminApp';
 import Terms from './pages/Terms';
 import Contact from './pages/Contact';
+import PrivacyPolicy from './pages/PrivacyPolicy';
 
 const NotFound = () => (
   <Container className="py-16">
@@ -61,6 +62,7 @@ function PublicSite({ path, search }) {
   else if (path === '/reset-password') page = <ResetPassword />;
   else if (path === '/terms') page = <Terms />;
   else if (path === '/contact') page = <Contact />;
+  else if (path === '/privacy-policy') page = <PrivacyPolicy />;
   else page = <NotFound />;
 
   return (
@@ -74,7 +76,11 @@ function PublicSite({ path, search }) {
 
 function Routes() {
   const { path, search } = useLocation();
-  useEffect(() => { if (!path.startsWith('/article/')) document.title = path.startsWith('/admin') ? 'Newsroom desk — Objection News' : 'Objection News — Financial & State Journal'; }, [path]);
+  useEffect(() => {
+    if (!path.startsWith('/article/')) {
+      document.title = path.startsWith('/admin') ? 'Newsroom desk — Objection News' : 'Objection News';
+    }
+  }, [path]);
   return (
     <>
       {path === '/admin' || path.startsWith('/admin/') ? <AdminApp /> : <PublicSite path={path} search={search} />}

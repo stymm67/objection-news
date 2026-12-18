@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Lock, Newspaper, CheckCircle2, ExternalLink, X, Copy, Check, Clock, Smartphone, Upload } from 'lucide-react';
 import api from '../api/client';
 import { Container, Spinner, EmptyState } from '../components/ui';
@@ -10,7 +10,25 @@ const UPI_ID = 'objectionnews@axl';
 const PAYEE_NAME = 'Mr. Satyam Gupta';
 const AMOUNT = '99';
 
-const upiLink = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${AMOUNT}&cu=INR&tn=${encodeURIComponent('Objection News E-Paper')}`; const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiLink)}`;
+const upiLink = `upi://pay?pa=${encodeURIComponent(UPI_ID)}&pn=${encodeURIComponent(PAYEE_NAME)}&am=${AMOUNT}&cu=INR&tn=${encodeURIComponent('Objection News E-Paper')}`;
+const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiLink)}`;
+
+const getSubscriptionInfo = (endDate) => {
+  if (!endDate) return null;
+  const expiry = new Date(endDate);
+  if (Number.isNaN(expiry.getTime())) return null;
+  const today = new Date();
+  const diffMs = expiry - today;
+  const daysLeft = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+  return {
+    formattedEndDate: expiry.toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    }),
+    daysLeft,
+  };
+};
 
 export default function EPaper() {
   const { user } = useAuth();
@@ -18,6 +36,7 @@ export default function EPaper() {
   const [items, setItems] = useState([]);
   const [unlocked, setUnlocked] = useState(false);
   const [pending, setPending] = useState(false);
+  const [expiresAt, setExpiresAt] = useState(null);
   const [loading, setLoading] = useState(true);
   const [payModal, setPayModal] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -31,12 +50,23 @@ export default function EPaper() {
         setItems(data.data || []);
         setUnlocked(!!data.unlocked || isStaff(user));
         setPending(!!data.pending);
+        const rawExpiry =
+          data.expiresAt ||
+          data.expires_at ||
+          data.subscription?.expiresAt ||
+          data.subscription?.expires_at ||
+          data.subscription?.end_date ||
+          data.subscription?.valid_till ||
+          null;
+        setExpiresAt(rawExpiry);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
   };
 
   useEffect(() => { load(); }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const subInfo = useMemo(() => getSubscriptionInfo(expiresAt), [expiresAt]);
 
   const handleSubscribe = () => {
     if (!user) {
@@ -107,9 +137,17 @@ export default function EPaper() {
         </div>
 
         {unlocked ? (
-          <div className="inline-flex items-center gap-2 bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 px-4 py-2.5 rounded-sm text-sm font-bold whitespace-nowrap">
-            <CheckCircle2 className="w-4 h-4" />
-            {isStaff(user) ? 'Staff Access Unlocked' : 'Subscribed (12 Months)'}
+          <div className="flex flex-col items-start md:items-end gap-1.5">
+            <div className="inline-flex items-center gap-2 bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 px-4 py-2.5 rounded-sm text-sm font-bold whitespace-nowrap">
+              <CheckCircle2 className="w-4 h-4" />
+              {isStaff(user) ? 'Staff Access Unlocked' : 'Subscribed (12 Months)'}
+            </div>
+            {!isStaff(user) && subInfo && (
+              <div className="text-xs font-semibold text-emerald-200 bg-white/10 px-3 py-1 rounded-sm whitespace-nowrap">
+                Valid till <span className="text-white">{subInfo.formattedEndDate}</span> ·{' '}
+                <span className="text-emerald-300">{subInfo.daysLeft} days left</span>
+              </div>
+            )}
           </div>
         ) : pending ? (
           <div className="inline-flex items-center gap-2 bg-amber-500/20 border border-amber-400/40 text-amber-200 px-4 py-2.5 rounded-sm text-sm font-bold whitespace-nowrap">

@@ -31,13 +31,17 @@ const useOutside = (ref, onOut) => {
 function LanguageToggle() {
   const { language, setLanguage } = useSite();
   return (
-    <div className="relative">
-      <select value={language} onChange={(e) => setLanguage(e.target.value)} aria-label="Language"
-        className="appearance-none border border-stone-300 rounded-md bg-white pl-3 pr-8 py-1.5 text-sm font-semibold text-ink hover:border-ink focus:outline-none focus:border-brand cursor-pointer">
+    <div className="relative shrink-0">
+      <select
+        value={language}
+        onChange={(e) => setLanguage(e.target.value)}
+        aria-label="Language"
+        className="appearance-none border border-stone-300 rounded-md bg-white pl-2.5 pr-7 py-1 text-xs sm:text-sm font-semibold text-ink hover:border-ink focus:outline-none focus:border-brand cursor-pointer whitespace-nowrap"
+      >
         <option value="en">English</option>
         <option value="hi">हिंदी</option>
       </select>
-      <ChevronDown className="w-4 h-4 text-stone-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+      <ChevronDown className="w-3.5 h-3.5 text-stone-500 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
     </div>
   );
 }
@@ -52,14 +56,14 @@ function UserMenu() {
   if (!user) {
     return (
       <button onClick={() => setAuthModal('login')} aria-label="Sign in or register" title="Sign in / Register"
-        className="flex items-center justify-center w-9 h-9 rounded-full text-stone-700 hover:bg-stone-100 hover:text-brand transition-colors">
+        className="flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full text-stone-700 hover:bg-stone-100 hover:text-brand transition-colors shrink-0">
         <UserIcon className="w-[18px] h-[18px]" />
       </button>
     );
   }
   const go = (to) => { setOpen(false); navigate(to); };
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative shrink-0" ref={ref}>
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1.5 pl-1 pr-1.5 py-1 rounded-sm hover:bg-stone-100">
         <span className="w-7 h-7 rounded-full bg-ink text-white text-xs font-bold flex items-center justify-center">{user.name.charAt(0).toUpperCase()}</span>
         <span className="hidden md:block text-sm font-semibold max-w-[9rem] truncate">{user.name}</span>
@@ -187,7 +191,7 @@ export default function Header() {
 
   const navLink = (to, active, label) => (
     <Link key={to} to={to} aria-current={active ? 'page' : undefined}
-      className={`relative px-3 xl:px-3.5 py-3 text-[0.95rem] font-medium whitespace-nowrap transition-colors ${active ? 'text-brand' : 'text-stone-700 hover:text-brand'}`}>
+      className={`relative px-3 xl:px-3.5 py-2.5 sm:py-3 text-sm sm:text-[0.95rem] font-medium whitespace-nowrap transition-colors ${active ? 'text-brand' : 'text-stone-700 hover:text-brand'}`}>
       {label}
       {active && <span className="absolute left-0 right-0 -bottom-px h-[3px] bg-brand" />}
     </Link>
@@ -195,38 +199,56 @@ export default function Header() {
 
   return (
     <header>
+      {/* Mobile / Compact Date & Temperature strip */}
+      <div className="md:hidden bg-stone-50 border-b border-stone-200 px-3 py-1 flex items-center justify-between text-[11px] text-stone-600">
+        <div className="flex items-center gap-2 whitespace-nowrap truncate">
+          <span>{today}</span>
+          <span className="text-stone-300">|</span>
+          <span className="font-semibold text-stone-800">{weather.city} {weather.temp}</span>
+        </div>
+      </div>
+
       <div className="bg-white">
-        <Container className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-3 py-2.5 sm:py-3 lg:py-4">
-          <div className="flex items-center gap-1 sm:gap-3 min-w-0">
-            <button onClick={() => setMobileOpen(true)} aria-label="Open menu" className="p-2 -ml-2 text-ink hover:text-brand"><Menu className="w-6 h-6" /></button>
-            <button onClick={() => setSearchOpen(true)} aria-label="Search" className="p-1.5 sm:p-2 text-ink hover:text-brand"><Search className="w-5 h-5" /></button>
-            <div className="hidden md:flex items-center gap-2 text-xs text-stone-600 whitespace-nowrap">
+        <Container className="flex items-center justify-between gap-2 sm:gap-4 py-2 sm:py-3 lg:py-4">
+          {/* Left Controls */}
+          <div className="flex items-center gap-1 sm:gap-2.5 min-w-0 shrink-0">
+            <button onClick={() => setMobileOpen(true)} aria-label="Open menu" className="p-1.5 sm:p-2 -ml-1.5 text-ink hover:text-brand shrink-0">
+              <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
+            </button>
+            <button onClick={() => setSearchOpen(true)} aria-label="Search" className="p-1.5 sm:p-2 text-ink hover:text-brand shrink-0">
+              <Search className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
+            </button>
+            <div className="hidden lg:flex items-center gap-2 text-xs text-stone-600 whitespace-nowrap">
               <span>{today}</span>
               <span className="text-stone-300">|</span>
               <span className="font-medium text-stone-700">
                 {weather.city} {weather.temp}
               </span>
             </div>
-            <div className="hidden sm:block"><LanguageToggle /></div>
+            <div className="hidden sm:block shrink-0">
+              <LanguageToggle />
+            </div>
           </div>
 
-          <Link to="/" className="flex items-center select-none shrink-0" aria-label="Objection News home">
-            <img src="/logo.png" alt="Objection News" className="h-9 sm:h-14 xl:h-16 w-auto" />
+          {/* Center Logo (never overlaps controls) */}
+          <Link to="/" className="flex items-center justify-center select-none shrink-0 mx-auto px-1" aria-label="Objection News home">
+            <img src="/logo.png" alt="Objection News" className="h-8 sm:h-12 lg:h-14 w-auto object-contain" />
           </Link>
 
-          <div className="flex items-center justify-end gap-1 sm:gap-2">
+          {/* Right Controls */}
+          <div className="flex items-center justify-end gap-1 sm:gap-2 shrink-0">
             {isStaff(user) && (
               <Link
                 to="/admin/articles"
-                className="inline-flex items-center gap-1 bg-brand hover:bg-brand-dark text-white text-[11px] sm:text-xs font-bold uppercase tracking-wider px-2.5 sm:px-3 py-1.5 rounded-sm transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1 bg-brand hover:bg-brand-dark text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider px-2 sm:px-3 py-1.5 rounded-sm transition-colors whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Upload</span>
-                <span className="hidden sm:inline">News</span>
+                <span className="hidden xl:inline">News</span>
               </Link>
             )}
-            <SocialLinks className="hidden lg:flex" />
-            <span className="hidden sm:block w-px h-6 bg-stone-300 mx-1" aria-hidden="true" />
+            <SocialLinks className="hidden xl:flex" />
+            <span className="hidden sm:block w-px h-6 bg-stone-300 mx-0.5" aria-hidden="true" />
             {/* Chhota E-Paper button */}
             <Link
               to="/epaper"
@@ -319,7 +341,9 @@ export default function Header() {
           <div className="absolute inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
           <aside className="absolute left-0 top-0 bottom-0 w-[85%] max-w-sm bg-white shadow-2xl flex flex-col" aria-label="Menu">
             <div className="flex items-center justify-between px-5 py-4 border-b border-stone-200">
-              <img src="/logo.png" alt="Objection News" className="h-9 w-auto" />
+              <Link to="/" onClick={() => setMobileOpen(false)} aria-label="Objection News home" className="inline-flex items-center">
+                <img src="/logo.png" alt="Objection News" className="h-9 w-auto" />
+              </Link>
               <button onClick={() => setMobileOpen(false)} aria-label="Close menu" className="p-1"><X className="w-6 h-6" /></button>
             </div>
             <div className="flex-1 overflow-y-auto py-2">
