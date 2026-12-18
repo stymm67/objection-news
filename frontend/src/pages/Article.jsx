@@ -72,8 +72,12 @@ export default function Article({ slug }) {
 
   const title = getText(a.titleEnglish, a.titleHindi);
   const url = `${window.location.origin}/article/${a.slug}`;
+  const apiBase = (api.defaults?.baseURL || import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '');
+  const shareUrl = apiBase ? `${apiBase}/api/share/article/${a.slug}` : url;
+  const shareText = `${title}\n\n${shareUrl}`;
+
   const copy = async () => {
-    try { await navigator.clipboard.writeText(url); showToast('Link copied'); } catch { showToast('Could not copy the link', 'error'); }
+    try { await navigator.clipboard.writeText(shareUrl); showToast('Link copied'); } catch { showToast('Could not copy the link', 'error'); }
   };
 
   return (
@@ -114,7 +118,7 @@ export default function Article({ slug }) {
               </p>
               <div className="flex items-center gap-2">
                 <button onClick={copy} className="p-2 border border-stone-300 text-stone-600 hover:border-brand hover:text-brand" aria-label="Copy link"><Copy className="w-4 h-4" /></button>
-                <a href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${title} ${url}`)}`} target="_blank" rel="noopener noreferrer"
+                <a href={`https://api.whatsapp.com/send?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer"
                   className="px-3 py-2 bg-[#25D366] hover:bg-[#20ba59] text-white text-sm font-bold flex items-center gap-1.5"><Share2 className="w-4 h-4" />Share</a>
                 <SaveButton articleId={a._id} className="border border-stone-300 !p-2" />
               </div>

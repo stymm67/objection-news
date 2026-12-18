@@ -53,6 +53,56 @@ router.get('/ticker', getLiveTicker);
 router.get('/external-news', getExternalNews);
 router.post('/newsletter/subscribe', subscribeNewsletter);
 
+// ---- Dynamic Open Graph Share Preview (WhatsApp / Facebook / Twitter) ----
+router.get('/share/article/:slug', async (req, res) => {
+  try {
+    const { slug } = req.params;
+    const { data: article } = await supabase
+      .from('articles')
+      .select('title, summary, content, image_url, image, slug')
+      .eq('slug', slug)
+      .maybeSingle();
+
+    const siteUrl = 'https://www.objectionnews.in';
+    const articleUrl = `${siteUrl}/article/${slug}`;
+    const title = (article?.title || 'Objection News').replace(/"/g, '&quot;');
+    const rawDesc = article?.summary || article?.content || 'Latest news from Objection News';
+    const description = rawDesc
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .replace(/"/g, '&quot;')
+      .trim()
+      .slice(0, 150);
+    const image = article?.image_url || article?.image || `${siteUrl}/logo.png`;
+
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(`<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8" />
+  <title>${title}</title>
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="Objection News" />
+  <meta property="og:title" content="${title}" />
+  <meta property="og:description" content="${description}" />
+  <meta property="og:image" content="${image}" />
+  <meta property="og:url" content="${articleUrl}" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="${title}" />
+  <meta name="twitter:description" content="${description}" />
+  <meta name="twitter:image" content="${image}" />
+  <meta http-equiv="refresh" content="0;url=${articleUrl}" />
+</head>
+<body>
+  <script>window.location.replace(${JSON.stringify(articleUrl)});</script>
+</body>
+</html>`);
+  } catch (err) {
+    console.error('Share preview error:', err);
+    return res.redirect(`https://www.objectionnews.in/article/${req.params.slug}`);
+  }
+});
+
 // ---- E-Paper (₹99/month UPI subscription) ----
 router.get('/epapers', optionalAuth, getEpapers);
 router.post('/epapers/subscribe-upi', protect, submitUpiPayment);

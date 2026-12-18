@@ -1,5 +1,6 @@
 // frontend/src/components/AuthModal.jsx
 import React, { useState, useEffect } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useSite } from '../context/SiteContext';
 import api from '../api/client';
@@ -28,6 +29,7 @@ export default function AuthModal() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -36,6 +38,7 @@ export default function AuthModal() {
     setError('');
     setSuccessMsg('');
     setPassword('');
+    setShowPassword(false);
   }, [authModal]);
 
   if (!authModal) return null;
@@ -47,6 +50,7 @@ export default function AuthModal() {
     setName('');
     setEmail('');
     setPassword('');
+    setShowPassword(false);
   };
 
   const switchMode = (mode) => {
@@ -62,7 +66,9 @@ export default function AuthModal() {
     try {
       if (authModal === 'forgot') {
         const { data } = await api.post('/auth/forgot-password', { email });
-        setSuccessMsg(data.message || 'If an account exists with that email, a reset link has been sent.');
+        setSuccessMsg(
+          data.message || 'If an account exists with that email, a temporary password has been sent.'
+        );
         return;
       }
 
@@ -154,15 +160,25 @@ export default function AuthModal() {
                   </button>
                 )}
               </div>
-              <input
-                type="password"
-                required
-                minLength={authModal === 'register' ? 8 : 6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-sm border border-stone-300 px-3 py-2.5 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                placeholder="••••••••"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={authModal === 'register' ? 8 : 6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full rounded-sm border border-stone-300 px-3 py-2.5 pr-10 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-ink"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
           )}
 
@@ -177,7 +193,7 @@ export default function AuthModal() {
               ? 'Sign In'
               : authModal === 'register'
               ? 'Create Account'
-              : 'Send Password Reset Link'}
+              : 'Send Temporary Password'}
           </button>
         </form>
 
