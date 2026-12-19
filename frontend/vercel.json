@@ -5,7 +5,7 @@
       "destination": "https://objection-news.onrender.com/api/share/article/:slug"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!share/).*)",
       "destination": "/index.html"
     }
   ]
