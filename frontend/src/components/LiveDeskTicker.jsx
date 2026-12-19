@@ -32,34 +32,61 @@ export default function LiveDeskTicker() {
     }
   };
 
-  // 2. Fetch Admin Live News from /api/live (fallback: breaking articles)
+  // 2. Fetch BOTH Live items + Breaking stories
   const fetchLiveNews = async () => {
+    const combined = [];
+
     try {
       const { data } = await api.get("/live");
-      const list = Array.isArray(data?.data)
-        ? data.data
-        : Array.isArray(data)
-          ? data
-          : [];
+      const d = data?.data ?? data;
 
-      if (list.length > 0) {
-        setLiveItems(list);
-        return;
+      if (Array.isArray(d)) {
+        combined.push(...d);
+      } else if (d && typeof d === "object") {
+        if (Array.isArray(d.liveItems)) combined.push(...d.liveItems);
+        if (Array.isArray(d.live)) combined.push(...d.live);
+        if (Array.isArray(d.breaking)) combined.push(...d.breaking);
+        if (Array.isArray(d.breakingStories)) combined.push(...d.breakingStories);
+        if (Array.isArray(d.items)) combined.push(...d.items);
       }
     } catch (err) {
       console.error("Live feed fetch error:", err);
     }
 
-    // Fallback: if /api/live is empty, pull latest Breaking articles from /api/articles
+    // Fallback/Supplement: also pull published Breaking articles from /api/articles
     try {
-      const { data } = await api.get("/articles", { params: { limit: 10 } });
+      const { data } = await api.get("/articles", { params: { limit: 15 } });
       const articles = Array.isArray(data?.data) ? data.data : [];
       const breaking = articles.filter(
         (a) => a.isBreaking || a.breaking || a.is_breaking || a.isLive
       );
-      setLiveItems(breaking.length > 0 ? breaking : articles.slice(0, 5));
+      combined.push(...breaking);
     } catch (err) {
-      console.error("Fallback breaking articles fetch error:", err);
+      console.error("Breaking articles fetch error:", err);
+    }
+
+    // Deduplicate by _id / id / slug / title
+    const seen = new Set();
+    const unique = [];
+    for (const item of combined) {
+      if (!item) continue;
+      const headline =
+        item.titleHindi ||
+        item.titleEnglish ||
+        item.title ||
+        item.headline ||
+        item.message ||
+        item.text ||
+        "";
+      if (!headline.trim()) continue;
+      const key = item._id || item.id || item.slug || headline.trim();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      unique.push(item);
+    }
+
+    if (unique.length > 0) {
+      setLiveItems(unique);
     }
   };
 
@@ -93,64 +120,62 @@ export default function LiveDeskTicker() {
     current?.text ||
     "";
   const liveCategory = current?.category || current?.subRegion || "";
+  const isLiveType = Boolean(current?.isLive || current?.type === "live");
   const liveTarget = current?.slug ? `/article/${current.slug}` : "/live";
 
   return (
     <div className="w-full bg-[#181B20] text-white border-y border-neutral-800 shadow-sm">
-      {/* TOP BAR: Red LIVE badge + Status + Right side Gold/Silver rates */}
+      {/* TOP BAR: Compact LIVE badge + Status + Smaller Gold/Silver rates */}
       <div className="w-full bg-[#2B3038] flex flex-wrap items-center justify-between gap-2 overflow-hidden">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="bg-[#D90404] px-3.5 sm:px-4 py-1.5 flex items-center gap-1.5 shrink-0">
-            <span className="w-2 h-2 rounded-full bg-white animate-pulse" />
-            <span className="text-xs sm:text-[13px] font-black tracking-wider uppercase">
-              LIVE
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="bg-[#D90404] px-3 py-1 flex items-center gap-1.5 shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+            <span className="text-[11px] font-black tracking-wider uppercase">
+              {isLiveType ? "LIVE" : "LIVE"}
             </span>
           </div>
-          <span className="text-xs sm:text-[13px] text-neutral-300 font-medium truncate pr-2">
-            {liveCategory ? `${liveCategory} Live` : "Breaking Updates"}
+          <span className="text-[11px] text-neutral-300 font-medium truncate pr-2">
+            {liveCategory ? `${liveCategory} · Breaking` : "Live & Breaking"}
           </span>
         </div>
 
-        {/* Right Side: Compact Gold & Silver Rates (reference jahan IND need 60 runs tha) */}
-        <div className="flex items-center gap-3 sm:gap-4 px-3 py-1 text-[11px] sm:text-xs overflow-x-auto whitespace-nowrap">
+        {/* Right Side: Extra-compact Gold & Silver Rates */}
+        <div className="flex items-center gap-2 px-3 py-0.5 text-[10px] overflow-x-auto whitespace-nowrap">
           <span className="text-neutral-400">
-            GOLD 24K{" "}
-            <strong className="text-amber-400 font-bold ml-0.5">
-              {rates.gold24k}
-            </strong>
+            24K <strong className="text-amber-400 font-semibold">{rates.gold24k}</strong>
           </span>
-          <span className="text-neutral-600">|</span>
+          <span className="text-neutral-600">·</span>
           <span className="text-neutral-400">
-            22K{" "}
-            <strong className="text-amber-300 font-bold ml-0.5">
-              {rates.gold22k}
-            </strong>
+            22K <strong className="text-amber-300 font-semibold">{rates.gold22k}</strong>
           </span>
-          <span className="text-neutral-600">|</span>
+          <span className="text-neutral-600">·</span>
           <span className="text-neutral-400">
-            SILVER 1KG{" "}
-            <strong className="text-neutral-100 font-bold ml-0.5">
-              {rates.silver1kg}
-            </strong>
+            AG <strong className="text-neutral-200 font-semibold">{rates.silver1kg}</strong>
           </span>
         </div>
       </div>
 
-      {/* BOTTOM BAR: Admin Live News Headline */}
-      <div className="w-full bg-[#181B20] px-3 sm:px-4 py-2.5 flex items-center justify-between gap-3">
+      {/* BOTTOM BAR: Both Live & Breaking Headlines */}
+      <div className="w-full bg-[#181B20] px-3 sm:px-4 py-2 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => navigate(liveTarget)}
-          className="flex-1 min-w-0 text-left group flex items-center gap-2.5"
+          className="flex-1 min-w-0 text-left group flex items-center gap-2"
         >
-          <span className="w-1.5 h-1.5 rounded-full bg-red-500 shrink-0" />
+          <span
+            className={`px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-[2px] shrink-0 ${
+              isLiveType ? "bg-red-600 text-white" : "bg-amber-500 text-black"
+            }`}
+          >
+            {isLiveType ? "LIVE" : "BREAKING"}
+          </span>
           <p className="text-sm sm:text-[15px] font-semibold text-white group-hover:text-amber-300 transition-colors line-clamp-2 sm:line-clamp-1 leading-snug">
             {liveHeadline || "Latest breaking news & live updates on Objection News"}
           </p>
         </button>
 
         {liveItems.length > 1 && (
-          <span className="hidden sm:inline-block text-[11px] text-neutral-400 shrink-0 font-mono">
+          <span className="hidden sm:inline-block text-[10px] text-neutral-400 shrink-0 font-mono">
             {liveIndex + 1}/{liveItems.length}
           </span>
         )}
