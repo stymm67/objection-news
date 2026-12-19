@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Pencil, Trash2, Eye, EyeOff, Radio, ExternalLink, Search, FilePlus2 } from 'lucide-react';
+import { Pencil, Trash2, Eye, EyeOff, Radio, ExternalLink, Search, FilePlus2, Share2 } from 'lucide-react';
 import api from '../api/client';
 import { Link, navigate, useLocation, useQuery } from '../lib/router';
 import { Card, PageHeader, StatusPill, Btn, Modal, inputCls, Notice } from './ui';
@@ -55,6 +55,13 @@ export default function Articles() {
     try { await api.delete(`/articles/${a._id}`); showToast('Article deleted'); setToDelete(null); await load(); }
     catch (e) { showToast(errMsg(e), 'error'); }
     finally { setBusyId(null); }
+  };
+
+  const shareToWhatsApp = (a) => {
+    const headline = a.titleEnglish || a.titleHindi || 'Objection News';
+    const link = `${window.location.origin}/share/article/${a.slug}`;
+    const text = `🔴 *BREAKING NEWS*\n\n*${headline}*\n\nRead full story: ${link}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   const setTab = (id) => { setStatus(id); setPage(1); navigate(id === 'all' ? '/admin/articles' : `/admin/articles?status=${id}`, { replace: true }); };
@@ -117,6 +124,17 @@ export default function Articles() {
                     <td className="py-3 px-4 hidden lg:table-cell text-stone-500 whitespace-nowrap">{fmtDate(a.updatedAt || a.createdAt)}</td>
                     <td className="py-3 px-4">
                       <div className="flex items-center justify-end gap-0.5">
+                        {a.status === 'Published' && (
+                          <button
+                            type="button"
+                            onClick={() => shareToWhatsApp(a)}
+                            aria-label="Share to WhatsApp"
+                            title="Share to WhatsApp"
+                            className="p-2 rounded-sm text-[#25D366] hover:bg-green-50 hover:text-[#1da851]"
+                          >
+                            <Share2 className="w-4 h-4" />
+                          </button>
+                        )}
                         {editor && (a.status === 'Published'
                           ? <IconBtn label="Unpublish" disabled={busyId === a._id} onClick={() => patch(a, { status: 'Draft' }, 'Unpublished. Moved to drafts')}><EyeOff className="w-4 h-4" /></IconBtn>
                           : <IconBtn label="Publish" disabled={busyId === a._id} onClick={() => patch(a, { status: 'Published' }, 'Published')}><Eye className="w-4 h-4" /></IconBtn>)}
@@ -164,14 +182,3 @@ const IconBtn = ({ label, children, onClick, danger, active, disabled }) => (
   <button onClick={onClick} disabled={disabled} aria-label={label} title={label}
     className={`p-2 rounded-sm disabled:opacity-40 ${danger ? 'text-stone-400 hover:text-rose-600 hover:bg-rose-50' : active ? 'text-brand bg-brand-soft' : 'text-stone-400 hover:text-ink hover:bg-stone-100'}`}>{children}</button>
 );
-<button
-  type="button"
-  onClick={() => {
-    const link = `${window.location.origin}/article/${article.slug}`;
-    const text = `🔴 *BREAKING NEWS*\n\n*${article.title}*\n\nRead full story: ${link}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-  }}
-  className="rounded-sm bg-green-600 px-3 py-1 text-xs font-bold text-white hover:bg-green-700"
->
-  Share to WhatsApp
-</button>

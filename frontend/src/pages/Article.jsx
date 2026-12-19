@@ -71,9 +71,7 @@ export default function Article({ slug }) {
   }
 
   const title = getText(a.titleEnglish, a.titleHindi);
-  const url = `${window.location.origin}/article/${a.slug}`;
-  const apiBase = (api.defaults?.baseURL || import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '');
-  const shareUrl = apiBase ? `${apiBase}/api/share/article/${a.slug}` : url;
+  const shareUrl = `${window.location.origin}/share/article/${a.slug}`;
   const shareText = `${title}\n\n${shareUrl}`;
 
   const copy = async () => {
