@@ -125,60 +125,62 @@ export default function LiveDeskTicker() {
 
   return (
     <div className="w-full bg-[#181B20] text-white border-y border-neutral-800 shadow-sm">
-      {/* TOP BAR: Compact LIVE badge + Status + Smaller Gold/Silver rates */}
-      <div className="w-full bg-[#2B3038] flex flex-wrap items-center justify-between gap-2 overflow-hidden">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="bg-[#D90404] px-3 py-1 flex items-center gap-1.5 shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            <span className="text-[11px] font-black tracking-wider uppercase">
-              {isLiveType ? "LIVE" : "LIVE"}
+      <div className="w-full max-w-[1140px] mx-auto px-4 sm:px-6">
+        {/* TOP BAR: Compact LIVE badge + Status + Smaller Gold/Silver rates */}
+        <div className="w-full bg-[#2B3038] flex flex-wrap items-center justify-between gap-2 overflow-hidden">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="bg-[#D90404] px-3 py-1 flex items-center gap-1.5 shrink-0">
+              <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+              <span className="text-[11px] font-black tracking-wider uppercase">
+                LIVE
+              </span>
+            </div>
+            <span className="text-[11px] text-neutral-300 font-medium truncate pr-2">
+              {liveCategory ? `${liveCategory} · Breaking` : "Live & Breaking"}
             </span>
           </div>
-          <span className="text-[11px] text-neutral-300 font-medium truncate pr-2">
-            {liveCategory ? `${liveCategory} · Breaking` : "Live & Breaking"}
-          </span>
+
+          {/* Right Side: Extra-compact Gold & Silver Rates */}
+          <div className="flex items-center gap-2 px-3 py-0.5 text-[10px] overflow-x-auto whitespace-nowrap">
+            <span className="text-neutral-400">
+              24K <strong className="text-amber-400 font-semibold">{rates.gold24k}</strong>
+            </span>
+            <span className="text-neutral-600">·</span>
+            <span className="text-neutral-400">
+              22K <strong className="text-amber-300 font-semibold">{rates.gold22k}</strong>
+            </span>
+            <span className="text-neutral-600">·</span>
+            <span className="text-neutral-400">
+              AG <strong className="text-neutral-200 font-semibold">{rates.silver1kg}</strong>
+            </span>
+          </div>
         </div>
 
-        {/* Right Side: Extra-compact Gold & Silver Rates */}
-        <div className="flex items-center gap-2 px-3 py-0.5 text-[10px] overflow-x-auto whitespace-nowrap">
-          <span className="text-neutral-400">
-            24K <strong className="text-amber-400 font-semibold">{rates.gold24k}</strong>
-          </span>
-          <span className="text-neutral-600">·</span>
-          <span className="text-neutral-400">
-            22K <strong className="text-amber-300 font-semibold">{rates.gold22k}</strong>
-          </span>
-          <span className="text-neutral-600">·</span>
-          <span className="text-neutral-400">
-            AG <strong className="text-neutral-200 font-semibold">{rates.silver1kg}</strong>
-          </span>
-        </div>
-      </div>
-
-      {/* BOTTOM BAR: Both Live & Breaking Headlines */}
-      <div className="w-full bg-[#181B20] px-3 sm:px-4 py-2 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => navigate(liveTarget)}
-          className="flex-1 min-w-0 text-left group flex items-center gap-2"
-        >
-          <span
-            className={`px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-[2px] shrink-0 ${
-              isLiveType ? "bg-red-600 text-white" : "bg-amber-500 text-black"
-            }`}
+        {/* BOTTOM BAR: Both Live & Breaking Headlines */}
+        <div className="w-full bg-[#181B20] py-2 flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => navigate(liveTarget)}
+            className="flex-1 min-w-0 text-left group flex items-center gap-2"
           >
-            {isLiveType ? "LIVE" : "BREAKING"}
-          </span>
-          <p className="text-sm sm:text-[15px] font-semibold text-white group-hover:text-amber-300 transition-colors line-clamp-2 sm:line-clamp-1 leading-snug">
-            {liveHeadline || "Latest breaking news & live updates on Objection News"}
-          </p>
-        </button>
+            <span
+              className={`px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-[2px] shrink-0 ${
+                isLiveType ? "bg-red-600 text-white" : "bg-amber-500 text-black"
+              }`}
+            >
+              {isLiveType ? "LIVE" : "BREAKING"}
+            </span>
+            <p className="text-sm sm:text-[15px] font-semibold text-white group-hover:text-amber-300 transition-colors line-clamp-2 sm:line-clamp-1 leading-snug">
+              {liveHeadline || "Latest breaking news & live updates on Objection News"}
+            </p>
+          </button>
 
-        {liveItems.length > 1 && (
-          <span className="hidden sm:inline-block text-[10px] text-neutral-400 shrink-0 font-mono">
-            {liveIndex + 1}/{liveItems.length}
-          </span>
-        )}
+          {liveItems.length > 1 && (
+            <span className="hidden sm:inline-block text-[10px] text-neutral-400 shrink-0 font-mono">
+              {liveIndex + 1}/{liveItems.length}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
