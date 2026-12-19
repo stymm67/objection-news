@@ -59,20 +59,42 @@ router.get('/share/article/:slug', async (req, res) => {
     const { slug } = req.params;
     const { data: article } = await supabase
       .from('articles')
-      .select('title, summary, content, image_url, image, slug')
+      .select('*')
       .eq('slug', slug)
       .maybeSingle();
 
     const siteUrl = 'https://www.objectionnews.in';
-    const articleUrl = `${siteUrl}/article/${slug}`;
-    const title = (article?.title || 'Objection News').replace(/"/g, '&quot;');
-    const rawDesc = article?.summary || article?.content || 'Latest news from Objection News';
-    const description = rawDesc
+    const articleUrl = `${siteUrl}/article/${encodeURIComponent(slug)}`;
+
+    const rawTitle =
+      article?.titleEnglish ||
+      article?.title_english ||
+      article?.titleHindi ||
+      article?.title_hindi ||
+      article?.title ||
+      'Objection News';
+    const title = String(rawTitle).replace(/"/g, '&quot;');
+
+    const rawDesc =
+      article?.summaryEnglish ||
+      article?.summary_english ||
+      article?.summaryHindi ||
+      article?.summary_hindi ||
+      article?.summary ||
+      article?.contentEnglish ||
+      article?.content_english ||
+      article?.contentHindi ||
+      article?.content_hindi ||
+      article?.content ||
+      'Latest news from Objection News';
+
+    const description = String(rawDesc)
       .replace(/<[^>]+>/g, '')
       .replace(/\s+/g, ' ')
       .replace(/"/g, '&quot;')
       .trim()
       .slice(0, 150);
+
     const image = article?.image_url || article?.image || `${siteUrl}/logo.png`;
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -95,11 +117,12 @@ router.get('/share/article/:slug', async (req, res) => {
 </head>
 <body>
   <script>window.location.replace(${JSON.stringify(articleUrl)});</script>
+  <p>Redirecting to <a href="${articleUrl}">${title}</a>…</p>
 </body>
 </html>`);
   } catch (err) {
     console.error('Share preview error:', err);
-    return res.redirect(`https://www.objectionnews.in/article/${req.params.slug}`);
+    return res.redirect(`https://www.objectionnews.in/article/${encodeURIComponent(req.params.slug)}`);
   }
 });
 
