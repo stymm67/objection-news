@@ -270,9 +270,6 @@ export default function Header() {
         </div>
       </nav>
 
-      {/* Single Live Desk Ticker (Only Gold & Silver, No Crypto) */}
-      <LiveDeskTicker />
-
       {/* Desktop Sections Bar */}
       <nav aria-label="Sections" className="hidden lg:block sticky top-0 z-40 bg-white border-b border-stone-300">
         <Container>
@@ -298,6 +295,9 @@ export default function Header() {
           </div>
         </Container>
       </nav>
+
+      {/* Single Combined LIVE Bar (Top: LIVE + Gold/Silver Rates | Bottom: Admin Live News) */}
+      <LiveDeskTicker />
 
       {/* Horizontal Cities Sub-bar */}
       {showCityBar && (
