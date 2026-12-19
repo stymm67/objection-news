@@ -71,7 +71,7 @@ export default function Article({ slug }) {
   }
 
   const title = getText(a.titleEnglish, a.titleHindi);
-  const shareUrl = `${window.location.origin}/share/article/${a.slug}`;
+  const shareUrl = `${window.location.origin}/article/${a.slug}`;
   const shareText = `${title}\n\n${shareUrl}`;
 
   const copy = async () => {
